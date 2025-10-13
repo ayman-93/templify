@@ -3,16 +3,16 @@ import { prisma } from '@/lib/prisma';
 import { parseExcelFile } from '@/lib/excel-parser';
 import { downloadFile, deleteFile } from '@/lib/storage';
 import { existsSync } from 'fs';
-import { mkdir } from 'fs/promises';
+import { mkdir, unlink } from 'fs/promises';
 import path from 'path';
 
 // GET: Get Excel file details and preview by Excel file ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const excelFileId = params.id;
+    const { id: excelFileId } = await params;
 
     // Fetch Excel file from ExcelFile table
     const excelFile = await prisma.excelFile.findUnique({
