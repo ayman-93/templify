@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(bytes);
     await writeFile(filePath, buffer);
 
-    // Get sheet names
+    // Get sheet names and process file BEFORE uploading to S3
     const sheetsResult = await getExcelSheets(filePath);
 
     if (!sheetsResult.success) {
@@ -72,8 +72,35 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      // Upload to S3 and cleanup before returning preview
+      const storageType = process.env.STORAGE_TYPE || 'local';
+      let finalExcelPath = filePath;
+
+      if (storageType === 's3') {
+        console.log(`[Excel Upload] S3 mode: Uploading preview file to S3`);
+        const connectionTest = await testStorageConnection();
+
+        if (connectionTest.success) {
+          const storageKey = `excel/${fileName}`;
+          const uploadResult = await uploadFile(
+            filePath,
+            storageKey,
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          );
+
+          if (uploadResult.success) {
+            finalExcelPath = uploadResult.url!;
+            console.log(`[Excel Upload] Uploaded to S3: ${finalExcelPath}`);
+
+            // Clean up local file after S3 upload
+            await unlink(filePath).catch(() => {});
+            console.log(`[Excel Upload] Cleaned up local file: ${filePath}`);
+          }
+        }
+      }
+
       return NextResponse.json({
-        filePath,
+        filePath: finalExcelPath, // Return S3 URL or local path
         fileName: file.name,
         sheets: sheetsResult.sheets,
         previewRows: previewResult.rows,
