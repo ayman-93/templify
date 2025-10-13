@@ -12,10 +12,9 @@
  * Replaces business logic from document-generator.tsx
  */
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { DocumentGenerationAPI, type GenerateDocumentsRequest } from '@/lib/api/document-generation.api';
 import { useDocumentGenerationStore } from '@/store/document-generation.store';
-import { useJobProgress } from './use-job-progress';
 
 // ============================================================================
 // Types
@@ -75,44 +74,8 @@ export function useDocumentGeneration(
     reset,
   } = store;
 
-  // Setup job progress polling
-  const { progress: jobProgress } = useJobProgress({
-    jobId,
-    enabled: usePolling && (status === 'polling' || status === 'generating'),
-    pollInterval: 2000,
-    onComplete: async (job) => {
-      // Parse errors if any
-      let parsedErrors: Array<{ row: number; error: string }> = [];
-      try {
-        if (job.errorMessage) {
-          parsedErrors = JSON.parse(job.errorMessage);
-        }
-      } catch {
-        // Ignore parse errors
-      }
-
-      // Mark generation complete
-      setComplete({
-        generatedCount: job.processedRows,
-        errors: parsedErrors,
-      });
-
-      // Fetch documents list
-      if (job.jobId) {
-        await fetchDocuments(job.jobId);
-      }
-    },
-    onError: (err) => {
-      setError(err);
-    },
-  });
-
-  // Sync progress from polling hook
-  useEffect(() => {
-    if (jobProgress && usePolling) {
-      updateProgress(jobProgress.progress, jobProgress.processedRows);
-    }
-  }, [jobProgress, usePolling, updateProgress]);
+  // Ref to track if completion was already handled
+  const completionHandledRef = useRef(false);
 
   // Fetch documents list from API
   const fetchDocuments = useCallback(async (fetchJobId: string) => {
@@ -123,6 +86,73 @@ export function useDocumentGeneration(
       console.error('Failed to fetch documents:', error);
     }
   }, [setDocuments]);
+
+  // Setup job progress polling
+  useEffect(() => {
+    // Only poll if enabled and job is in progress
+    if (!usePolling || !jobId || status === 'complete' || status === 'error') {
+      return;
+    }
+
+    // Reset completion flag when new job starts
+    completionHandledRef.current = false;
+
+    let isMounted = true;
+
+    const pollProgress = async () => {
+      if (!isMounted) return;
+
+      try {
+        const progressData = await DocumentGenerationAPI.fetchJobProgress(jobId);
+
+        if (!isMounted) return;
+
+        // Update progress in store
+        updateProgress(progressData.progress, progressData.processedRows);
+
+        // Handle completion
+        if (progressData.isComplete && !completionHandledRef.current) {
+          completionHandledRef.current = true;
+
+          // Parse errors if any
+          let parsedErrors: Array<{ row: number; error: string }> = [];
+          try {
+            if (progressData.errorMessage) {
+              parsedErrors = JSON.parse(progressData.errorMessage);
+            }
+          } catch {
+            // Ignore parse errors
+          }
+
+          // Mark generation complete
+          setComplete({
+            generatedCount: progressData.processedRows,
+            errors: parsedErrors,
+          });
+
+          // Fetch documents list
+          await fetchDocuments(jobId);
+        }
+      } catch (err) {
+        if (!isMounted) return;
+
+        console.error('Polling error:', err);
+        // Only set error if it's not a "job not found" (which means it completed)
+        if (err instanceof Error && !err.message.includes('not found')) {
+          setError(err.message);
+        }
+      }
+    };
+
+    // Poll immediately, then every 2 seconds
+    pollProgress();
+    const interval = setInterval(pollProgress, 2000);
+
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [jobId, usePolling, status, updateProgress, setComplete, setError, fetchDocuments]);
 
   // Main generation function (replaces handleGenerate)
   const generate = useCallback(async () => {
