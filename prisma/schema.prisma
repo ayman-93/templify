@@ -1,0 +1,177 @@
+// Prisma schema for Templify
+// Document generation and notification system
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Template {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  filePath    String   // Path to uploaded .docx file
+  placeholders String[] // Array of extracted placeholders
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  mappings    Mapping[]
+  jobs        GenerationJob[]
+  notificationTemplates NotificationTemplate[]
+
+  @@map("templates")
+}
+
+model Mapping {
+  id          String   @id @default(cuid())
+  name        String
+  templateId  String
+  template    Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  // JSON object: { "placeholder": "excelColumnName" }
+  mappingConfig Json
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  jobs        GenerationJob[]
+
+  @@map("mappings")
+}
+
+model NotificationTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  templateId  String?
+  template    Template? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  subject     String
+  body        String   @db.Text
+  greeting    String?
+
+  // Array of placeholders used in notification
+  placeholders String[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  channels    Channel[]
+
+  @@map("notification_templates")
+}
+
+model Channel {
+  id                      String               @id @default(cuid())
+  notificationTemplateId  String
+  notificationTemplate    NotificationTemplate @relation(fields: [notificationTemplateId], references: [id], onDelete: Cascade)
+
+  channelType             ChannelType
+
+  // JSON object for channel-specific config
+  // Email: { senderEmail, senderName, apiKey }
+  // SMS: { fromNumber, apiKey, apiSecret }
+  // WhatsApp: { fromNumber, apiKey, apiSecret }
+  config                  Json
+
+  enabled                 Boolean @default(true)
+
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@map("channels")
+}
+
+enum ChannelType {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+model ExcelFile {
+  id              String   @id @default(cuid())
+  name            String   // User-friendly name
+  filePath        String   // S3 or local path
+  originalName    String   // Original uploaded filename
+  headerRowNumber Int      @default(1)
+  totalRows       Int
+  totalColumns    Int
+  columns         String[] // Array of column names
+  sheetNames      String[] // Available sheets
+  fileSize        Int?     // In bytes
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  jobs            GenerationJob[]
+
+  @@map("excel_files")
+}
+
+model GenerationJob {
+  id          String   @id @default(cuid())
+  templateId  String
+  template    Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  mappingId   String
+  mapping     Mapping  @relation(fields: [mappingId], references: [id], onDelete: Cascade)
+
+  // Excel file reference (deprecated, use excelFileId)
+  excelFilePath String
+
+  // Excel file relation
+  excelFileId String?
+  excelFile   ExcelFile? @relation(fields: [excelFileId], references: [id], onDelete: SetNull)
+
+  status      JobStatus @default(PENDING)
+
+  totalRows   Int @default(0)
+  processedRows Int @default(0)
+
+  // Array of generated document file paths
+  outputFiles Json @default("[]")
+
+  // Error message if job failed
+  errorMessage String? @db.Text
+
+  createdAt   DateTime @default(now())
+  completedAt DateTime?
+
+  notificationLogs NotificationLog[]
+
+  @@map("generation_jobs")
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model NotificationLog {
+  id          String   @id @default(cuid())
+  jobId       String
+  job         GenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  rowIndex    Int
+  channelType ChannelType
+  recipient   String
+
+  status      NotificationStatus
+  errorMessage String? @db.Text
+
+  sentAt      DateTime @default(now())
+
+  @@map("notification_logs")
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+  PENDING
+}

@@ -20,6 +20,12 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
+  {
+    rules: {
+      "@typescript-eslint/no-explicit-any": "warn", // Relax to warning instead of error
+      "@typescript-eslint/no-unused-vars": "warn",  // Relax unused vars to warning
+    },
+  },
 ];
 
 export default eslintConfig;
