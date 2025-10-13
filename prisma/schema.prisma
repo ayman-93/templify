@@ -141,6 +141,7 @@ model GenerationJob {
   completedAt DateTime?
 
   notificationLogs NotificationLog[]
+  documents        GeneratedDocument[]
 
   @@map("generation_jobs")
 }
@@ -174,4 +175,24 @@ enum NotificationStatus {
   SENT
   FAILED
   PENDING
+}
+
+model GeneratedDocument {
+  id              String        @id @default(cuid())
+  jobId           String
+  job             GenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  rowIndex        Int           // Excel row number (1-based)
+  fileName        String        // e.g., "document_1.docx"
+  filePath        String        // S3 URL or local path
+  fileSize        Int?          // In bytes
+
+  // Store Excel row data for Phase 3 notifications
+  rowData         Json          // Complete Excel row as JSON
+
+  generatedAt     DateTime      @default(now())
+
+  @@index([jobId])
+  @@index([jobId, rowIndex])
+  @@map("generated_documents")
 }

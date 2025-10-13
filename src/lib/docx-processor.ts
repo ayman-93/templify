@@ -107,7 +107,8 @@ export async function generateDocuments(
   templatePath: string,
   dataRows: Record<string, any>[],
   outputDir: string,
-  fileNameTemplate: string = 'document_{{index}}.docx'
+  fileNameTemplate: string = 'document_{{index}}.docx',
+  onProgress?: (current: number, total: number) => Promise<void>
 ): Promise<{
   success: boolean;
   generatedFiles: string[];
@@ -151,6 +152,11 @@ export async function generateDocuments(
         row: i + 1,
         error: result.error || 'Unknown error',
       });
+    }
+
+    // Call progress callback after each document
+    if (onProgress) {
+      await onProgress(i + 1, dataRows.length);
     }
   }
 

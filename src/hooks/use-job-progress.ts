@@ -38,6 +38,16 @@ export function useJobProgress({
       const response = await fetch(`/api/generate/${jobId}/progress`);
 
       if (!response.ok) {
+        // Handle 404 gracefully - job completed and may be cleaned up
+        if (response.status === 404) {
+          console.log(`[useJobProgress] Job ${jobId} completed and cleaned up`);
+          setIsPolling(false);
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+            intervalRef.current = null;
+          }
+          return; // Stop polling silently
+        }
         throw new Error('Failed to fetch progress');
       }
 

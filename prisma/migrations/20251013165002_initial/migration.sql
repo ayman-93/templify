@@ -110,6 +110,26 @@ CREATE TABLE "notification_logs" (
     CONSTRAINT "notification_logs_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "generated_documents" (
+    "id" TEXT NOT NULL,
+    "jobId" TEXT NOT NULL,
+    "rowIndex" INTEGER NOT NULL,
+    "fileName" TEXT NOT NULL,
+    "filePath" TEXT NOT NULL,
+    "fileSize" INTEGER,
+    "rowData" JSONB NOT NULL,
+    "generatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "generated_documents_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "generated_documents_jobId_idx" ON "generated_documents"("jobId");
+
+-- CreateIndex
+CREATE INDEX "generated_documents_jobId_rowIndex_idx" ON "generated_documents"("jobId", "rowIndex");
+
 -- AddForeignKey
 ALTER TABLE "mappings" ADD CONSTRAINT "mappings_templateId_fkey" FOREIGN KEY ("templateId") REFERENCES "templates"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -130,3 +150,6 @@ ALTER TABLE "generation_jobs" ADD CONSTRAINT "generation_jobs_excelFileId_fkey" 
 
 -- AddForeignKey
 ALTER TABLE "notification_logs" ADD CONSTRAINT "notification_logs_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "generation_jobs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "generated_documents" ADD CONSTRAINT "generated_documents_jobId_fkey" FOREIGN KEY ("jobId") REFERENCES "generation_jobs"("id") ON DELETE CASCADE ON UPDATE CASCADE;

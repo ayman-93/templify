@@ -2,9 +2,21 @@ import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import libre from 'libreoffice-convert';
-import { promisify } from 'util';
 
-const convertAsync = promisify(libre.convert);
+// Wrap libre.convert to handle both Promise and callback versions
+const convertAsync = async (buffer: Buffer, format: string, options: any): Promise<Buffer> => {
+  return new Promise((resolve, reject) => {
+    const result = libre.convert(buffer, format, options, (err: Error | null, data: Buffer) => {
+      if (err) reject(err);
+      else resolve(data);
+    });
+
+    // If convert returns a Promise (newer versions), use that instead
+    if (result && typeof result.then === 'function') {
+      result.then(resolve).catch(reject);
+    }
+  });
+};
 
 export interface PDFConversionOptions {
   inputPath: string;
@@ -71,7 +83,9 @@ export async function convertDocxToPDF(
  * Convert multiple .docx files to PDF
  */
 export async function convertMultipleDocxToPDF(
-  inputPaths: string[]
+  inputPaths: string[],
+  deleteOriginal: boolean = true,
+  onProgress?: (current: number, total: number) => Promise<void>
 ): Promise<{
   success: boolean;
   convertedFiles: string[];
@@ -80,18 +94,40 @@ export async function convertMultipleDocxToPDF(
   const convertedFiles: string[] = [];
   const errors: Array<{ file: string; error: string }> = [];
 
+  console.log(`[PDF Converter] Starting batch conversion of ${inputPaths.length} files...`);
+
   for (const inputPath of inputPaths) {
     const result = await convertDocxToPDF({ inputPath });
 
     if (result.success && result.outputPath) {
       convertedFiles.push(result.outputPath);
+
+      // Delete original DOCX file if requested
+      if (deleteOriginal) {
+        try {
+          const { unlink } = await import('fs/promises');
+          await unlink(inputPath);
+          console.log(`[PDF Converter] Deleted original DOCX: ${inputPath}`);
+        } catch (err) {
+          console.warn(`[PDF Converter] Failed to delete DOCX: ${inputPath}`, err);
+        }
+      }
     } else {
       errors.push({
         file: inputPath,
         error: result.error || 'Unknown error',
       });
     }
+
+    // Call progress callback after each file
+    if (onProgress) {
+      await onProgress(convertedFiles.length + errors.length, inputPaths.length);
+    }
   }
+
+  console.log(
+    `[PDF Converter] Batch conversion complete: ${convertedFiles.length} success, ${errors.length} errors`
+  );
 
   return {
     success: errors.length === 0,

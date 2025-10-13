@@ -23,6 +23,16 @@ export async function GET(
             name: true,
           },
         },
+        documents: {
+          orderBy: { rowIndex: 'asc' },
+          select: {
+            id: true,
+            rowIndex: true,
+            fileName: true,
+            fileSize: true,
+            generatedAt: true,
+          },
+        },
       },
     });
 
