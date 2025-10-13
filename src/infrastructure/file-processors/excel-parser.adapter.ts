@@ -24,7 +24,7 @@ export class ExcelParserAdapter implements IExcelParser {
         columns: result.columns || [],
         rows: result.rows || [],
         rowCount: result.rowCount || 0,
-        sheetName: result.sheetName || 'Sheet1',
+        sheetName: 'Sheet1', // Default sheet name as lib doesn't provide it
         error: result.error,
       };
     } catch (error) {

@@ -3,6 +3,7 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   ListObjectsV2Command,
   HeadObjectCommand,
   HeadBucketCommand,
@@ -137,7 +138,7 @@ export class S3StorageAdapter extends BaseStorageAdapter {
     }
   }
 
-  async getDownloadUrl(storageKey: string, expiresIn: number = 3600): Promise<string> {
+  async getDownloadUrl(storageKey: string, expiresIn: number = 3600): Promise<{ success: boolean; url?: string; error?: string }> {
     try {
       const key = this.extractStorageKey(storageKey, this.bucket);
 
@@ -146,13 +147,13 @@ export class S3StorageAdapter extends BaseStorageAdapter {
         Key: key,
       });
 
-      return await getSignedUrl(this.client, command, { expiresIn });
+      const url = await getSignedUrl(this.client, command, { expiresIn });
+      return { success: true, url };
     } catch (error) {
-      throw new StorageError(
-        'Failed to generate download URL',
-        'download',
-        error instanceof Error ? error : undefined
-      );
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to generate download URL',
+      };
     }
   }
 
@@ -233,5 +234,60 @@ export class S3StorageAdapter extends BaseStorageAdapter {
 
   getType(): 's3' {
     return 's3';
+  }
+
+  async cleanupOldFiles(directory: string, olderThanDays: number): Promise<{ success: boolean; deleted: number; error?: string }> {
+    try {
+      // List all files in directory
+      const response = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: directory,
+        })
+      );
+
+      if (!response.Contents || response.Contents.length === 0) {
+        return { success: true, deleted: 0 };
+      }
+
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
+
+      // Filter files older than cutoff date
+      const oldFiles = response.Contents.filter(
+        (obj) => obj.LastModified && obj.LastModified < cutoffDate
+      );
+
+      if (oldFiles.length === 0) {
+        return { success: true, deleted: 0 };
+      }
+
+      // Delete files in batches of 1000 (S3 limit)
+      const batchSize = 1000;
+      let deleted = 0;
+
+      for (let i = 0; i < oldFiles.length; i += batchSize) {
+        const batch = oldFiles.slice(i, i + batchSize);
+
+        await this.client.send(
+          new DeleteObjectsCommand({
+            Bucket: this.bucket,
+            Delete: {
+              Objects: batch.map((obj) => ({ Key: obj.Key! })),
+            },
+          })
+        );
+
+        deleted += batch.length;
+      }
+
+      return { success: true, deleted };
+    } catch (error) {
+      return {
+        success: false,
+        deleted: 0,
+        error: error instanceof Error ? error.message : 'Cleanup failed',
+      };
+    }
   }
 }

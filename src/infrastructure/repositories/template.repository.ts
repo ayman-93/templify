@@ -92,6 +92,109 @@ export class TemplateRepository implements ITemplateRepository {
     }
   }
 
+  async findAllWithStats(): Promise<any[]> {
+    try {
+      const templates = await prisma.template.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: {
+          _count: {
+            select: {
+              mappings: true,
+              jobs: true,
+            },
+          },
+        },
+      });
+
+      return templates;
+    } catch (error) {
+      throw new DatabaseError(
+        'Failed to find templates with stats',
+        error instanceof Error ? error : undefined
+      );
+    }
+  }
+
+  async findByIdWithDetails(id: string): Promise<any | null> {
+    try {
+      const template = await prisma.template.findUnique({
+        where: { id },
+        include: {
+          mappings: true,
+          _count: {
+            select: {
+              mappings: true,
+              jobs: true,
+            },
+          },
+        },
+      });
+
+      return template;
+    } catch (error) {
+      throw new DatabaseError(
+        'Failed to find template with details',
+        error instanceof Error ? error : undefined
+      );
+    }
+  }
+
+  async create(data: {
+    name: string;
+    description?: string | null;
+    filePath: string;
+    originalName?: string;
+    placeholders: string[];
+    fileSize?: number;
+  }): Promise<any> {
+    try {
+      const template = await prisma.template.create({
+        data: {
+          name: data.name,
+          description: data.description,
+          filePath: data.filePath,
+          ...(data.originalName && { originalName: data.originalName }),
+          placeholders: data.placeholders,
+          ...(data.fileSize && { fileSize: data.fileSize }),
+        },
+      });
+
+      return template;
+    } catch (error) {
+      throw new DatabaseError(
+        'Failed to create template',
+        error instanceof Error ? error : undefined
+      );
+    }
+  }
+
+  async update(
+    id: string,
+    data: {
+      name?: string;
+      description?: string | null;
+      placeholders?: string[];
+    }
+  ): Promise<any> {
+    try {
+      const template = await prisma.template.update({
+        where: { id },
+        data: {
+          name: data.name,
+          description: data.description,
+          placeholders: data.placeholders,
+        },
+      });
+
+      return template;
+    } catch (error) {
+      throw new DatabaseError(
+        'Failed to update template',
+        error instanceof Error ? error : undefined
+      );
+    }
+  }
+
   private toDomain(raw: any): TemplateEntity {
     return {
       id: raw.id,

@@ -35,7 +35,7 @@ export interface IStorageProvider {
    * @param storageKey - Storage key or URL
    * @param expiresIn - URL expiration time in seconds (default: 3600)
    */
-  getDownloadUrl(storageKey: string, expiresIn?: number): Promise<string>;
+  getDownloadUrl(storageKey: string, expiresIn?: number): Promise<{ success: boolean; url?: string; error?: string }>;
 
   /**
    * List files with a given prefix
@@ -65,4 +65,11 @@ export interface IStorageProvider {
    * Get storage type
    */
   getType(): 'local' | 's3';
+
+  /**
+   * Clean up old files in a directory
+   * @param directory - Directory prefix to clean
+   * @param olderThanDays - Delete files older than this many days
+   */
+  cleanupOldFiles(directory: string, olderThanDays: number): Promise<{ success: boolean; deleted: number; error?: string }>;
 }

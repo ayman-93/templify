@@ -10,12 +10,13 @@ export abstract class BaseStorageAdapter implements IStorageProvider {
   abstract upload(file: FileReference): Promise<UploadResult>;
   abstract download(storageKey: string, localPath: string): Promise<DownloadResult>;
   abstract delete(storageKey: string): Promise<DeleteResult>;
-  abstract getDownloadUrl(storageKey: string, expiresIn?: number): Promise<string>;
+  abstract getDownloadUrl(storageKey: string, expiresIn?: number): Promise<{ success: boolean; url?: string; error?: string }>;
   abstract listFiles(prefix: string): Promise<string[]>;
   abstract exists(storageKey: string): Promise<boolean>;
   abstract getMetadata(storageKey: string): Promise<{ size: number; contentType?: string; lastModified?: Date }>;
   abstract testConnection(): Promise<boolean>;
   abstract getType(): 'local' | 's3';
+  abstract cleanupOldFiles(directory: string, olderThanDays: number): Promise<{ success: boolean; deleted: number; error?: string }>;
 
   /**
    * Upload multiple files in parallel

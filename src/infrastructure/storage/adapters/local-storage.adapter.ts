@@ -80,9 +80,17 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
     }
   }
 
-  async getDownloadUrl(storageKey: string, expiresIn?: number): Promise<string> {
-    // For local storage, return API endpoint
-    return `/api/storage/download?key=${encodeURIComponent(storageKey)}`;
+  async getDownloadUrl(storageKey: string, expiresIn?: number): Promise<{ success: boolean; url?: string; error?: string }> {
+    try {
+      // For local storage, return API endpoint
+      const url = `/api/storage/download?key=${encodeURIComponent(storageKey)}`;
+      return { success: true, url };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to generate download URL',
+      };
+    }
   }
 
   async listFiles(prefix: string): Promise<string[]> {
@@ -147,5 +155,39 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
 
   getType(): 'local' {
     return 'local';
+  }
+
+  async cleanupOldFiles(directory: string, olderThanDays: number): Promise<{ success: boolean; deleted: number; error?: string }> {
+    try {
+      const dirPath = path.join(this.uploadDir, directory);
+
+      if (!existsSync(dirPath)) {
+        return { success: true, deleted: 0 };
+      }
+
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
+
+      let deleted = 0;
+      const files = await readdir(dirPath);
+
+      for (const file of files) {
+        const filePath = path.join(dirPath, file);
+        const stats = await stat(filePath);
+
+        if (stats.mtime < cutoffDate) {
+          await unlink(filePath);
+          deleted++;
+        }
+      }
+
+      return { success: true, deleted };
+    } catch (error) {
+      return {
+        success: false,
+        deleted: 0,
+        error: error instanceof Error ? error.message : 'Cleanup failed',
+      };
+    }
   }
 }

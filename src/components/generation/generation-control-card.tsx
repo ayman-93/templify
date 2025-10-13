@@ -60,7 +60,7 @@ export function GenerationControlCard({
               <div className="flex items-center space-x-2 text-sm text-primary">
                 <Clock className="h-4 w-4 animate-pulse" />
                 <span>
-                  {status === 'PENDING'
+                  {progress === 0
                     ? 'Job queued - waiting to process...'
                     : `Processing documents... ${progress}% complete`}
                 </span>

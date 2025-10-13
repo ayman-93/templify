@@ -8,9 +8,7 @@ export const generateDocumentRequestSchema = z.object({
   mappingId: z.string().cuid('Invalid mapping ID format'),
   excelFilePath: z.string().min(1, 'Excel file path is required'),
   headerRowNumber: z.number().int().positive('Header row must be positive').default(1),
-  outputFormat: z.enum(['docx', 'pdf'], {
-    errorMap: () => ({ message: 'Output format must be either "docx" or "pdf"' })
-  }).default('pdf'),
+  outputFormat: z.enum(['docx', 'pdf']).default('pdf'),
   useQueue: z.boolean().default(true),
 });
 

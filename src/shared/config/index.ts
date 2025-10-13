@@ -16,9 +16,7 @@ const configSchema = z.object({
 
   // Storage
   storage: z.object({
-    type: z.enum(['local', 's3'], {
-      errorMap: () => ({ message: 'STORAGE_TYPE must be either "local" or "s3"' })
-    }),
+    type: z.enum(['local', 's3']),
     uploadDir: z.string().min(1),
     s3: z.object({
       accessKeyId: z.string().optional(),
@@ -92,7 +90,7 @@ function loadConfig(): Config {
   } catch (error) {
     if (error instanceof z.ZodError) {
       console.error('Configuration validation failed:');
-      error.errors.forEach((err) => {
+      error.issues.forEach((err) => {
         console.error(`  - ${err.path.join('.')}: ${err.message}`);
       });
       throw new Error('Invalid configuration. Check environment variables.');

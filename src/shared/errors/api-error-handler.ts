@@ -25,7 +25,7 @@ export function handleApiError(error: unknown): NextResponse {
 
   // Handle Zod validation errors
   if (error instanceof ZodError) {
-    const errors = error.errors.reduce((acc, err) => {
+    const errors = error.issues.reduce((acc: Record<string, string[]>, err) => {
       const path = err.path.join('.');
       if (!acc[path]) acc[path] = [];
       acc[path].push(err.message);

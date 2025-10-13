@@ -152,6 +152,29 @@ export class JobRepository implements IJobRepository {
     }
   }
 
+  async deleteOldCompletedJobs(cutoffDate: Date): Promise<number> {
+    try {
+      const result = await prisma.generationJob.deleteMany({
+        where: {
+          OR: [
+            { status: 'COMPLETED' },
+            { status: 'FAILED' },
+          ],
+          completedAt: {
+            lt: cutoffDate,
+          },
+        },
+      });
+
+      return result.count;
+    } catch (error) {
+      throw new DatabaseError(
+        'Failed to delete old completed jobs',
+        error instanceof Error ? error : undefined
+      );
+    }
+  }
+
   /**
    * Map Prisma model to domain entity
    */

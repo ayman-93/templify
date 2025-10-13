@@ -150,7 +150,7 @@ export class ResultUtils {
    */
   static collectSuccesses<T, E>(results: Result<T, E>[]): T[] {
     return results
-      .filter((r): r is Result<T, never> => r.success)
+      .filter((r): r is { success: true; value: T } => r.success)
       .map(r => r.value);
   }
 
@@ -159,7 +159,7 @@ export class ResultUtils {
    */
   static collectFailures<T, E>(results: Result<T, E>[]): E[] {
     return results
-      .filter((r): r is Result<never, E> => !r.success)
+      .filter((r): r is { success: false; error: E } => !r.success)
       .map(r => r.error);
   }
 }

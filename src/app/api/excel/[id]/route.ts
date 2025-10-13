@@ -128,10 +128,10 @@ export async function GET(
 // DELETE: Delete an Excel file
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const excelFileId = params.id;
+    const { id: excelFileId } = await params;
 
     // Fetch Excel file to get file path and check usage
     const excelFile = await prisma.excelFile.findUnique({
@@ -140,7 +140,6 @@ export async function DELETE(
         _count: {
           select: {
             jobs: true,
-            mappings: true,
           },
         },
       },
@@ -151,11 +150,11 @@ export async function DELETE(
     }
 
     // Check if file is being used
-    if (excelFile._count.jobs > 0 || excelFile._count.mappings > 0) {
+    if (excelFile._count.jobs > 0) {
       return NextResponse.json(
         {
           error: 'Cannot delete Excel file that is being used',
-          details: `This file is used in ${excelFile._count.jobs} job(s) and ${excelFile._count.mappings} mapping(s)`,
+          details: `This file is used in ${excelFile._count.jobs} job(s)`,
         },
         { status: 400 }
       );

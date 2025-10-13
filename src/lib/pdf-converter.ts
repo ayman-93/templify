@@ -6,15 +6,10 @@ import libre from 'libreoffice-convert';
 // Wrap libre.convert to handle both Promise and callback versions
 const convertAsync = async (buffer: Buffer, format: string, options: any): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
-    const result = libre.convert(buffer, format, options, (err: Error | null, data: Buffer) => {
+    libre.convert(buffer, format, options, (err: Error | null, data: Buffer) => {
       if (err) reject(err);
       else resolve(data);
     });
-
-    // If convert returns a Promise (newer versions), use that instead
-    if (result && typeof result.then === 'function') {
-      result.then(resolve).catch(reject);
-    }
   });
 };
 

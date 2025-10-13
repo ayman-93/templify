@@ -1,7 +1,7 @@
-import { FilePath } from '../value-objects/file-path.vo';
-import { Progress } from '../value-objects/progress.vo';
-import { JobId } from '../value-objects/job-id.vo';
-import { ExcelData, JobStatus } from '@/shared/types';
+import { FilePath } from "../value-objects/file-path.vo";
+import { Progress } from "../value-objects/progress.vo";
+import { JobId } from "../value-objects/job-id.vo";
+import { ExcelData, JobStatus } from "@/shared/types";
 
 export interface GenerationJobProps {
   id: JobId;
@@ -26,7 +26,7 @@ export interface GenerationJobProps {
  * Represents a document generation job with business rules
  */
 export class GenerationJobEntity {
-  private constructor(private props: GenerationJobProps) {}
+  private constructor(private readonly props: GenerationJobProps) {}
 
   static create(params: {
     templateId: string;
@@ -44,7 +44,7 @@ export class GenerationJobEntity {
       excelData: params.excelData,
       excelFilePath: params.excelFilePath,
       excelFileId: params.excelFileId,
-      status: 'PENDING',
+      status: "PENDING",
       progress: Progress.zero(),
       totalRows: params.excelData.rowCount,
       processedRows: 0,
@@ -125,10 +125,10 @@ export class GenerationJobEntity {
    * Transition from PENDING to PROCESSING
    */
   start(): void {
-    if (this.props.status !== 'PENDING') {
+    if (this.props.status !== "PENDING") {
       throw new Error(`Cannot start job with status ${this.props.status}`);
     }
-    this.props.status = 'PROCESSING';
+    this.props.status = "PROCESSING";
   }
 
   /**
@@ -136,7 +136,7 @@ export class GenerationJobEntity {
    */
   updateProgress(progress: Progress): void {
     if (!this.isProcessing()) {
-      throw new Error('Can only update progress for processing jobs');
+      throw new Error("Can only update progress for processing jobs");
     }
     this.props.progress = progress;
   }
@@ -156,9 +156,9 @@ export class GenerationJobEntity {
    */
   complete(outputFiles: string[]): void {
     if (!this.isProcessing()) {
-      throw new Error('Can only complete processing jobs');
+      throw new Error("Can only complete processing jobs");
     }
-    this.props.status = 'COMPLETED';
+    this.props.status = "COMPLETED";
     this.props.progress = Progress.complete();
     this.props.processedRows = this.props.totalRows;
     this.props.outputFiles = outputFiles;
@@ -170,9 +170,9 @@ export class GenerationJobEntity {
    */
   fail(errorMessage: string): void {
     if (this.isCompleted()) {
-      throw new Error('Cannot fail completed job');
+      throw new Error("Cannot fail completed job");
     }
-    this.props.status = 'FAILED';
+    this.props.status = "FAILED";
     this.props.errorMessage = errorMessage;
     this.props.completedAt = new Date();
   }
@@ -182,32 +182,32 @@ export class GenerationJobEntity {
    */
   cancel(): void {
     if (this.isCompleted() || this.isFailed()) {
-      throw new Error('Cannot cancel completed or failed job');
+      throw new Error("Cannot cancel completed or failed job");
     }
-    this.props.status = 'CANCELLED';
+    this.props.status = "CANCELLED";
     this.props.completedAt = new Date();
   }
 
   // Query methods
 
   isPending(): boolean {
-    return this.props.status === 'PENDING';
+    return this.props.status === "PENDING";
   }
 
   isProcessing(): boolean {
-    return this.props.status === 'PROCESSING';
+    return this.props.status === "PROCESSING";
   }
 
   isCompleted(): boolean {
-    return this.props.status === 'COMPLETED';
+    return this.props.status === "COMPLETED";
   }
 
   isFailed(): boolean {
-    return this.props.status === 'FAILED';
+    return this.props.status === "FAILED";
   }
 
   isCancelled(): boolean {
-    return this.props.status === 'CANCELLED';
+    return this.props.status === "CANCELLED";
   }
 
   isFinished(): boolean {
