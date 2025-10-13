@@ -55,15 +55,21 @@ export class StorageFactory {
 
     switch (type) {
       case 's3':
-        return new S3StorageAdapter(
-          options || {
-            bucket: config.storage.s3?.bucket!,
-            region: config.storage.s3?.region!,
-            endpoint: config.storage.s3?.endpoint,
-            accessKeyId: config.storage.s3?.accessKeyId,
-            secretAccessKey: config.storage.s3?.secretAccessKey,
-          }
-        );
+        if (options) {
+          return new S3StorageAdapter(options);
+        }
+
+        if (!config.storage.s3?.bucket || !config.storage.s3?.region) {
+          throw new Error('S3 configuration is incomplete: bucket and region are required');
+        }
+
+        return new S3StorageAdapter({
+          bucket: config.storage.s3.bucket,
+          region: config.storage.s3.region,
+          endpoint: config.storage.s3.endpoint,
+          accessKeyId: config.storage.s3.accessKeyId,
+          secretAccessKey: config.storage.s3.secretAccessKey,
+        });
 
       case 'local':
         return new LocalStorageAdapter(
