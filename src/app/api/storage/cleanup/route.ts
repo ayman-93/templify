@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cleanupOldFiles } from '@/lib/storage';
-import { prisma } from '@/lib/prisma';
+import { handleApiError } from '@/shared/errors/api-error-handler';
+import { StorageFactory } from '@/infrastructure/storage/storage-factory';
+import { JobRepository } from '@/infrastructure/repositories/job.repository';
 
+/**
+ * POST /api/storage/cleanup
+ * Clean up old files and jobs
+ *
+ * REFACTORED: Uses infrastructure adapters
+ * - StorageFactory for file cleanup
+ * - JobRepository for database cleanup
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { olderThanDays = 7, directory = 'generated' } = body;
 
-    // Validate authorization (add your auth logic here)
+    // Validate authorization
     const authHeader = request.headers.get('authorization');
     const expectedToken = process.env.CLEANUP_API_TOKEN;
 
@@ -20,8 +29,9 @@ export async function POST(request: NextRequest) {
 
     console.log(`[Cleanup] Starting cleanup for files older than ${olderThanDays} days in ${directory}`);
 
-    // Clean up old files from storage
-    const cleanupResult = await cleanupOldFiles(directory, olderThanDays);
+    // 1. Clean up old files from storage
+    const storage = StorageFactory.create();
+    const cleanupResult = await storage.cleanupOldFiles(directory, olderThanDays);
 
     if (!cleanupResult.success) {
       return NextResponse.json(
@@ -30,34 +40,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Clean up old completed/failed jobs from database
+    // 2. Clean up old completed/failed jobs from database
+    const jobRepository = new JobRepository();
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
 
-    const deletedJobs = await prisma.generationJob.deleteMany({
-      where: {
-        completedAt: {
-          lt: cutoffDate,
-        },
-        status: {
-          in: ['COMPLETED', 'FAILED'],
-        },
-      },
-    });
+    const deletedJobsCount = await jobRepository.deleteOldCompletedJobs(cutoffDate);
 
-    console.log(`[Cleanup] Deleted ${cleanupResult.deleted} files and ${deletedJobs.count} jobs`);
+    console.log(`[Cleanup] Deleted ${cleanupResult.deleted} files and ${deletedJobsCount} jobs`);
 
     return NextResponse.json({
       success: true,
       filesDeleted: cleanupResult.deleted,
-      jobsDeleted: deletedJobs.count,
+      jobsDeleted: deletedJobsCount,
       olderThanDays,
     });
   } catch (error) {
-    console.error('Error during cleanup:', error);
-    return NextResponse.json(
-      { error: 'Cleanup failed' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

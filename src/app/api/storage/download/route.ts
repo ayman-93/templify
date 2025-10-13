@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDownloadUrl } from '@/lib/storage';
+import { handleApiError } from '@/shared/errors/api-error-handler';
+import { StorageFactory } from '@/infrastructure/storage/storage-factory';
+import { readFile } from 'fs/promises';
+import { existsSync } from 'fs';
+import path from 'path';
 
+/**
+ * GET /api/storage/download
+ * Get download URL or serve file directly
+ *
+ * REFACTORED: Uses StorageFactory instead of lib storage
+ */
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
@@ -14,8 +24,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const storage = StorageFactory.create();
+
     // Get download URL (signed URL for S3/R2, or local path)
-    const result = await getDownloadUrl(
+    const result = await storage.getDownloadUrl(
       key,
       expiresIn ? parseInt(expiresIn) : 3600
     );
@@ -29,10 +41,6 @@ export async function GET(request: NextRequest) {
 
     // For local storage, serve the file directly
     if (result.url?.startsWith('/api/storage/download')) {
-      const { readFile } = await import('fs/promises');
-      const { existsSync } = await import('fs');
-      const path = await import('path');
-
       const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
       const filePath = path.join(UPLOAD_DIR, key);
 
@@ -72,10 +80,6 @@ export async function GET(request: NextRequest) {
       expiresIn: expiresIn ? parseInt(expiresIn) : 3600,
     });
   } catch (error) {
-    console.error('Error generating download URL:', error);
-    return NextResponse.json(
-      { error: 'Failed to generate download URL' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }

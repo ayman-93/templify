@@ -1,25 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { deleteFile } from '@/lib/storage';
+import { handleApiError } from '@/shared/errors/api-error-handler';
+import { TemplateRepository } from '@/infrastructure/repositories/template.repository';
+import { StorageFactory } from '@/infrastructure/storage/storage-factory';
 
-// GET: Get template by ID
+/**
+ * GET /api/templates/[id]
+ * Get template by ID
+ *
+ * REFACTORED: Uses TemplateRepository instead of direct Prisma access
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const template = await prisma.template.findUnique({
-      where: { id },
-      include: {
-        mappings: true,
-        _count: {
-          select: {
-            jobs: true,
-          },
-        },
-      },
-    });
+    const repository = new TemplateRepository();
+
+    const template = await repository.findByIdWithDetails(id);
 
     if (!template) {
       return NextResponse.json(
@@ -30,24 +28,29 @@ export async function GET(
 
     return NextResponse.json({ template });
   } catch (error) {
-    console.error('Error fetching template:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch template' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
 
-// DELETE: Delete template
+/**
+ * DELETE /api/templates/[id]
+ * Delete template
+ *
+ * REFACTORED: Uses infrastructure adapters
+ * - TemplateRepository for database
+ * - StorageFactory for file deletion
+ */
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const template = await prisma.template.findUnique({
-      where: { id },
-    });
+    const repository = new TemplateRepository();
+    const storage = StorageFactory.create();
+
+    // Find template
+    const template = await repository.findById(id);
 
     if (!template) {
       return NextResponse.json(
@@ -57,30 +60,29 @@ export async function DELETE(
     }
 
     // Delete the file from storage (S3 or local)
-    const deleteSuccess = await deleteFile(template.filePath);
-    if (!deleteSuccess) {
+    const deleteResult = await storage.delete(template.filePath);
+    if (!deleteResult.success) {
       console.warn(`Failed to delete template file from storage: ${template.filePath}`);
       // Continue even if file deletion fails
     }
 
     // Delete from database (cascades to mappings and jobs)
-    await prisma.template.delete({
-      where: { id },
-    });
+    await repository.delete(id);
 
     return NextResponse.json({
       message: 'Template deleted successfully',
     });
   } catch (error) {
-    console.error('Error deleting template:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete template' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
 
-// PATCH: Update template
+/**
+ * PATCH /api/templates/[id]
+ * Update template
+ *
+ * REFACTORED: Uses TemplateRepository instead of direct Prisma access
+ */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -90,12 +92,10 @@ export async function PATCH(
     const body = await request.json();
     const { name, description } = body;
 
-    const template = await prisma.template.update({
-      where: { id },
-      data: {
-        ...(name && { name }),
-        ...(description !== undefined && { description }),
-      },
+    const repository = new TemplateRepository();
+    const template = await repository.update(id, {
+      ...(name && { name }),
+      ...(description !== undefined && { description }),
     });
 
     return NextResponse.json({
@@ -103,10 +103,6 @@ export async function PATCH(
       message: 'Template updated successfully',
     });
   } catch (error) {
-    console.error('Error updating template:', error);
-    return NextResponse.json(
-      { error: 'Failed to update template' },
-      { status: 500 }
-    );
+    return handleApiError(error);
   }
 }
