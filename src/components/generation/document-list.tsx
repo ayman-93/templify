@@ -10,8 +10,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Download, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Download, FileText, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { PdfPreviewDialog } from './pdf-preview-dialog';
 
 interface Document {
   id: string;
@@ -38,6 +39,10 @@ function formatFileSize(bytes: number | null): string {
 export function DocumentList({ jobId, documents }: DocumentListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [previewDocument, setPreviewDocument] = useState<{
+    id: string;
+    fileName: string;
+  } | null>(null);
 
   const totalPages = Math.ceil(documents.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -96,7 +101,7 @@ export function DocumentList({ jobId, documents }: DocumentListProps) {
               <TableHead>File Name</TableHead>
               <TableHead className="w-[120px]">Size</TableHead>
               <TableHead className="w-[140px]">Generated</TableHead>
-              <TableHead className="w-[100px] text-right">Actions</TableHead>
+              <TableHead className="w-[140px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -120,14 +125,27 @@ export function DocumentList({ jobId, documents }: DocumentListProps) {
                   })}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDownload(doc.id, doc.fileName)}
-                    disabled={downloading === doc.id}
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setPreviewDocument({ id: doc.id, fileName: doc.fileName })
+                      }
+                      title="Preview PDF"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDownload(doc.id, doc.fileName)}
+                      disabled={downloading === doc.id}
+                      title="Download PDF"
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -163,6 +181,14 @@ export function DocumentList({ jobId, documents }: DocumentListProps) {
           </div>
         </div>
       )}
+
+      <PdfPreviewDialog
+        open={!!previewDocument}
+        onOpenChange={(open) => !open && setPreviewDocument(null)}
+        documentId={previewDocument?.id ?? ''}
+        fileName={previewDocument?.fileName ?? ''}
+        jobId={jobId}
+      />
     </div>
   );
 }

@@ -23,6 +23,13 @@ export async function GET(
             name: true,
           },
         },
+        excelFile: {
+          select: {
+            id: true,
+            name: true,
+            originalName: true,
+          },
+        },
         documents: {
           orderBy: { rowIndex: 'asc' },
           select: {
@@ -43,7 +50,52 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ job });
+    // Count successful documents
+    const successfulDocs = job.documents.length;
+
+    // Parse errors from errorMessage
+    let errorCount = 0;
+    if (job.errorMessage) {
+      try {
+        const errors = JSON.parse(job.errorMessage);
+        errorCount = Array.isArray(errors) ? errors.length : 0;
+      } catch {
+        // Ignore parse errors
+      }
+    }
+
+    const totalDocuments = successfulDocs;
+    const successRate = totalDocuments > 0
+      ? Math.round((successfulDocs / totalDocuments) * 100)
+      : 0;
+
+    // Build response with statistics
+    const response = {
+      job: {
+        id: job.id,
+        status: job.status,
+        createdAt: job.createdAt.toISOString(),
+        completedAt: job.completedAt?.toISOString() || null,
+        totalRows: job.totalRows,
+        processedRows: job.processedRows,
+        template: job.template,
+        excelFile: job.excelFile,
+        mapping: job.mapping,
+        documentCount: totalDocuments,
+        successfulDocs,
+        errorCount,
+        successRate,
+        documents: job.documents.map((doc) => ({
+          id: doc.id,
+          rowIndex: doc.rowIndex,
+          fileName: doc.fileName,
+          fileSize: doc.fileSize,
+          generatedAt: doc.generatedAt.toISOString(),
+        })),
+      },
+    };
+
+    return NextResponse.json(response);
   } catch (error) {
     console.error('Error fetching job:', error);
     return NextResponse.json(

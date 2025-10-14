@@ -244,3 +244,49 @@ export interface JobProgressData {
   isComplete: boolean;
   errorMessage?: string;
 }
+
+// Job list item for documents page
+export interface JobListItem {
+  id: string;
+  status: JobStatus;
+  createdAt: string;
+  completedAt: string | null;
+  totalRows: number;
+  processedRows: number;
+  template: {
+    id: string;
+    name: string;
+  };
+  excelFile: {
+    id: string;
+    name: string;
+  } | null;
+  mapping: {
+    id: string;
+    name: string;
+  };
+  documentCount: number;
+  successfulDocs: number;
+  errorCount: number;
+  successRate: number;
+}
+
+// Job list response with pagination
+export interface JobListResponse {
+  jobs: JobListItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+// Job list query parameters
+export interface JobListParams {
+  page?: number;
+  limit?: number;
+  status?: JobStatus;
+  sortBy?: 'createdAt' | 'completedAt' | 'status';
+  sortOrder?: 'asc' | 'desc';
+}

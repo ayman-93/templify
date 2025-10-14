@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { FileText, Table2, Home, FileSpreadsheet } from 'lucide-react';
+import { FileText, Table2, Home, FileSpreadsheet, FileCheck } from 'lucide-react';
 import { ModeToggle } from '@/components/mode-toggle';
 
 export function Header() {
@@ -27,6 +27,12 @@ export function Header() {
       label: 'Mappings',
       icon: Table2,
       active: pathname === '/mappings',
+    },
+    {
+      href: '/documents',
+      label: 'Documents',
+      icon: FileCheck,
+      active: pathname.startsWith('/documents'),
     },
     {
       href: '/excel',
