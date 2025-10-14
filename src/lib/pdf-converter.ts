@@ -1,7 +1,11 @@
 import { readFile, writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import path from 'path';
 import libre from 'libreoffice-convert';
+
+const execAsync = promisify(exec);
 
 // Wrap libre.convert to handle both Promise and callback versions
 // LibreOffice-convert library has untyped options parameter
@@ -18,6 +22,7 @@ const convertAsync = async (buffer: Buffer, format: string, options: any): Promi
 export interface PDFConversionOptions {
   inputPath: string;
   outputPath?: string; // If not provided, will use input path with .pdf extension
+  embedFonts?: boolean; // Whether to embed fonts in PDF (default: true)
 }
 
 export interface PDFConversionResult {
@@ -27,13 +32,56 @@ export interface PDFConversionResult {
 }
 
 /**
+ * Convert using direct LibreOffice CLI for better font embedding control
+ */
+async function convertWithLibreOfficeCLI(
+  inputPath: string,
+  outputPath: string
+): Promise<void> {
+  // LibreOffice 7.3+ supports JSON FilterOptions format
+  // Using direct CLI gives us better control over font embedding
+  const filterOptions = JSON.stringify({
+    EmbedStandardFonts: { type: 'boolean', value: 'true' },
+    UseTaggedPDF: { type: 'boolean', value: 'true' },
+  });
+
+  const outputDir = path.dirname(outputPath);
+  const inputFileName = path.basename(inputPath);
+
+  // Convert using LibreOffice CLI with FilterOptions
+  const command = `libreoffice --headless --invisible --convert-to "pdf:writer_pdf_Export:${filterOptions}" --outdir "${outputDir}" "${inputPath}"`;
+
+  console.log(`[PDF Converter] Executing: ${command}`);
+
+  await execAsync(command);
+
+  // LibreOffice outputs with same name but .pdf extension
+  const generatedPath = path.join(outputDir, inputFileName.replace(/\.docx$/i, '.pdf'));
+
+  // Rename if output path is different
+  if (generatedPath !== outputPath) {
+    const fs = await import('fs/promises');
+    await fs.rename(generatedPath, outputPath);
+  }
+}
+
+/**
  * Convert a .docx file to PDF using LibreOffice
+ *
+ * @param options - Conversion options including font embedding
+ * @returns Conversion result with output path or error
+ *
+ * Font Embedding:
+ * - Embeds fonts by default to preserve Arabic and other special fonts
+ * - Uses direct LibreOffice CLI for reliable font embedding
+ * - Falls back to libreoffice-convert npm package if CLI fails
+ * - Tagged PDF format for better RTL (right-to-left) text support
  */
 export async function convertDocxToPDF(
   options: PDFConversionOptions
 ): Promise<PDFConversionResult> {
   try {
-    const { inputPath, outputPath } = options;
+    const { inputPath, outputPath, embedFonts = true } = options;
 
     // Verify input file exists
     if (!existsSync(inputPath)) {
@@ -55,13 +103,34 @@ export async function convertDocxToPDF(
     const finalOutputPath =
       outputPath || inputPath.replace(/\.docx$/i, '.pdf');
 
-    // Read the .docx file
+    console.log(`[PDF Converter] Converting with font embedding: ${embedFonts}`);
+
+    if (embedFonts) {
+      try {
+        // Try direct LibreOffice CLI first for better font embedding
+        console.log(`[PDF Converter] Using LibreOffice CLI for font embedding`);
+        await convertWithLibreOfficeCLI(inputPath, finalOutputPath);
+
+        return {
+          success: true,
+          outputPath: finalOutputPath,
+        };
+      } catch (cliError) {
+        console.warn(`[PDF Converter] CLI conversion failed, falling back to npm package:`, cliError);
+        // Fall through to npm package method
+      }
+    }
+
+    // Fallback: Use libreoffice-convert npm package
+    console.log(`[PDF Converter] Using libreoffice-convert npm package`);
     const docxBuffer = await readFile(inputPath);
 
-    // Convert to PDF
-    const pdfBuffer = await convertAsync(docxBuffer, '.pdf', undefined);
+    const filterData = embedFonts ? {
+      EmbedStandardFonts: true,
+      UseTaggedPDF: true,
+    } : undefined;
 
-    // Write PDF file
+    const pdfBuffer = await convertAsync(docxBuffer, '.pdf', filterData);
     await writeFile(finalOutputPath, pdfBuffer);
 
     return {
@@ -78,11 +147,18 @@ export async function convertDocxToPDF(
 
 /**
  * Convert multiple .docx files to PDF
+ *
+ * @param inputPaths - Array of input file paths
+ * @param deleteOriginal - Whether to delete original DOCX files after conversion
+ * @param onProgress - Optional progress callback
+ * @param embedFonts - Whether to embed fonts in PDFs (default: true)
+ * @returns Conversion results with success status and any errors
  */
 export async function convertMultipleDocxToPDF(
   inputPaths: string[],
   deleteOriginal: boolean = true,
-  onProgress?: (current: number, total: number) => Promise<void>
+  onProgress?: (current: number, total: number) => Promise<void>,
+  embedFonts: boolean = true
 ): Promise<{
   success: boolean;
   convertedFiles: string[];
@@ -91,10 +167,10 @@ export async function convertMultipleDocxToPDF(
   const convertedFiles: string[] = [];
   const errors: Array<{ file: string; error: string }> = [];
 
-  console.log(`[PDF Converter] Starting batch conversion of ${inputPaths.length} files...`);
+  console.log(`[PDF Converter] Starting batch conversion of ${inputPaths.length} files with font embedding: ${embedFonts}...`);
 
   for (const inputPath of inputPaths) {
-    const result = await convertDocxToPDF({ inputPath });
+    const result = await convertDocxToPDF({ inputPath, embedFonts });
 
     if (result.success && result.outputPath) {
       convertedFiles.push(result.outputPath);
