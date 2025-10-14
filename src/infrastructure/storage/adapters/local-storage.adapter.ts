@@ -80,7 +80,7 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
     }
   }
 
-  async getDownloadUrl(storageKey: string, expiresIn?: number): Promise<{ success: boolean; url?: string; error?: string }> {
+  async getDownloadUrl(storageKey: string, _expiresIn?: number): Promise<{ success: boolean; url?: string; error?: string }> {
     try {
       // For local storage, return API endpoint
       const url = `/api/storage/download?key=${encodeURIComponent(storageKey)}`;

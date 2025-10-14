@@ -90,7 +90,6 @@ export function DocumentGenerator({
       {/* Success Card - Show when complete */}
       {isComplete && (
         <GenerationSuccessCard
-          excelRowCount={excelRowCount}
           onDownloadAll={downloadAll}
           onReset={reset}
         />

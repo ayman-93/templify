@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
-import { DocumentGenerationAPI, type GenerateDocumentsRequest } from '@/lib/api/document-generation.api';
+import { DocumentGenerationAPI, type GenerateDocumentsRequest, type Document } from '@/lib/api/document-generation.api';
 import { useDocumentGenerationStore } from '@/store/document-generation.store';
 
 // ============================================================================
@@ -42,7 +42,7 @@ export interface UseDocumentGenerationReturn {
   error: string | null;
   generatedCount: number;
   errors: Array<{ row: number; error: string }>;
-  documents: any[];
+  documents: Document[];
   showDocuments: boolean;
 }
 

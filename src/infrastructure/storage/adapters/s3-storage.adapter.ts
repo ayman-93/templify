@@ -95,9 +95,9 @@ export class S3StorageAdapter extends BaseStorageAdapter {
 
       await this.ensureDirectoryExists(localPath);
 
-      // Stream to buffer
+      // Stream to buffer - response.Body is an AsyncIterable of Uint8Array chunks
       const chunks: Uint8Array[] = [];
-      for await (const chunk of response.Body as any) {
+      for await (const chunk of response.Body as AsyncIterable<Uint8Array>) {
         chunks.push(chunk);
       }
       const buffer = Buffer.concat(chunks);
@@ -188,7 +188,7 @@ export class S3StorageAdapter extends BaseStorageAdapter {
       );
 
       return true;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }

@@ -42,7 +42,7 @@ export class BullMQQueueAdapter implements IJobQueue {
 
       return {
         id: job.id as string,
-        state: state as any,
+        state: state as 'waiting' | 'active' | 'completed' | 'failed' | 'delayed',
         progress: (job.progress as number) || 0,
         data: job.data as GenerationJobData,
         returnValue: job.returnvalue,

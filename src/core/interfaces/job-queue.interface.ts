@@ -1,4 +1,4 @@
-import { GenerationJobData, JobStatus } from '@/shared/types';
+import { GenerationJobData, JobReturnValue } from '@/shared/types';
 
 /**
  * Job Queue Interface
@@ -66,7 +66,7 @@ export interface JobQueueStatus {
   state: 'waiting' | 'active' | 'completed' | 'failed' | 'delayed';
   progress: number;
   data: GenerationJobData;
-  returnValue?: any;
+  returnValue?: JobReturnValue;
   failedReason?: string;
   processedOn?: number;
   finishedOn?: number;

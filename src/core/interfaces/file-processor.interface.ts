@@ -1,4 +1,4 @@
-import { DocumentGenerationResult, PdfConversionResult, ProgressCallback } from '@/shared/types';
+import { DocumentGenerationResult, PdfConversionResult, ProgressCallback, DocumentData } from '@/shared/types';
 
 /**
  * DOCX Processor Interface
@@ -15,7 +15,7 @@ export interface IDocxProcessor {
    */
   generateDocuments(
     templatePath: string,
-    dataRows: Record<string, any>[],
+    dataRows: DocumentData[],
     outputDir: string,
     fileNameTemplate?: string,
     onProgress?: ProgressCallback
@@ -26,7 +26,7 @@ export interface IDocxProcessor {
    */
   generateDocument(
     templatePath: string,
-    data: Record<string, any>,
+    data: DocumentData,
     outputPath: string
   ): Promise<void>;
 
@@ -104,7 +104,7 @@ export interface IExcelParser {
 export interface ExcelParseResult {
   success: boolean;
   columns: string[];
-  rows: Record<string, any>[];
+  rows: DocumentData[];
   rowCount: number;
   sheetName: string;
   error?: string;

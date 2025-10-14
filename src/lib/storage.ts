@@ -217,6 +217,8 @@ export async function downloadFile(
 
     // Write stream to file
     const chunks: Uint8Array[] = [];
+    // AWS SDK S3 Body stream type is not fully typed in all environments
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     for await (const chunk of response.Body as any) {
       chunks.push(chunk);
     }

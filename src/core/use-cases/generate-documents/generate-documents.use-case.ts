@@ -6,7 +6,7 @@ import { IJobQueue } from '@/core/interfaces/job-queue.interface';
 import { IExcelParser } from '@/core/interfaces/file-processor.interface';
 import { IJobRepository, ITemplateRepository, IMappingRepository } from '@/core/interfaces/repository.interface';
 import { NotFoundError, ValidationError } from '@/shared/errors/app-error';
-import { ExcelData } from '@/shared/types';
+import { ExcelData, ExcelRow } from '@/shared/types';
 import { existsSync } from 'fs';
 import path from 'path';
 
@@ -158,7 +158,7 @@ export class GenerateDocumentsUseCase {
 
     return {
       columns: result.columns,
-      rows: result.rows,
+      rows: result.rows as ExcelRow[],
       rowCount: result.rowCount,
     };
   }

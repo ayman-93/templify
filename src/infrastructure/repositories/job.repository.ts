@@ -4,8 +4,9 @@ import { FilePath } from '@/core/domain/value-objects/file-path.vo';
 import { Progress } from '@/core/domain/value-objects/progress.vo';
 import { JobId } from '@/core/domain/value-objects/job-id.vo';
 import { prisma } from '@/lib/prisma';
-import { DatabaseError, NotFoundError } from '@/shared/errors/app-error';
+import { DatabaseError } from '@/shared/errors/app-error';
 import { JobStatus, ExcelData } from '@/shared/types';
+import type { GenerationJob } from '@prisma/client';
 
 /**
  * Job Repository Implementation
@@ -178,7 +179,7 @@ export class JobRepository implements IJobRepository {
   /**
    * Map Prisma model to domain entity
    */
-  private toDomain(raw: any): GenerationJobEntity {
+  private toDomain(raw: GenerationJob): GenerationJobEntity {
     // Note: ExcelData is not stored in database, would need to be fetched separately
     // For now, create empty ExcelData - this should be improved based on your needs
     const excelData: ExcelData = {
@@ -190,6 +191,12 @@ export class JobRepository implements IJobRepository {
     // Get template from database to extract filePath
     // This is a simplified version - in production, you might want to include template in the query
     const templatePath = FilePath.create(raw.excelFilePath); // Simplified
+
+    // Properly parse outputFiles from JSON type
+    const outputFiles: string[] =
+      Array.isArray(raw.outputFiles) && raw.outputFiles.every((item): item is string => typeof item === 'string')
+        ? raw.outputFiles
+        : [];
 
     return GenerationJobEntity.fromPersistence({
       id: JobId.create(raw.id),
@@ -205,7 +212,7 @@ export class JobRepository implements IJobRepository {
       ),
       totalRows: raw.totalRows,
       processedRows: raw.processedRows,
-      outputFiles: Array.isArray(raw.outputFiles) ? raw.outputFiles : [],
+      outputFiles,
       errorMessage: raw.errorMessage || undefined,
       createdAt: raw.createdAt,
       completedAt: raw.completedAt || undefined,

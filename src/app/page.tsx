@@ -30,11 +30,31 @@ import {
   Database,
   Upload,
   Loader2,
-  Menu,
-  FileSpreadsheet,
-  Map,
 } from "lucide-react";
-import Link from "next/link";
+import type {
+  TemplateData,
+  ExcelFileData,
+  MappingData,
+  ExcelRow,
+} from "@/shared/types";
+
+// Types for Excel data state
+interface ExcelDataState {
+  filePath: string;
+  fileName: string;
+  columns: string[];
+  rows: ExcelRow[];
+  rowCount: number;
+  headerRowNumber: number;
+}
+
+// Types for Excel preview state
+interface ExcelPreviewState {
+  previewRows?: Array<{
+    rowNumber: number;
+    cells: Array<string | number | boolean | null>;
+  }>;
+}
 
 export default function Home() {
   // Upload states
@@ -46,8 +66,8 @@ export default function Home() {
   const [isUploading, setIsUploading] = useState(false);
 
   // Data states
-  const [uploadedTemplate, setUploadedTemplate] = useState<any>(null);
-  const [excelData, setExcelData] = useState<any>(null);
+  const [uploadedTemplate, setUploadedTemplate] = useState<TemplateData | null>(null);
+  const [excelData, setExcelData] = useState<ExcelDataState | null>(null);
   const [currentMapping, setCurrentMapping] = useState<Record<string, string>>(
     {},
   );
@@ -55,7 +75,7 @@ export default function Home() {
   const [currentTab, setCurrentTab] = useState("upload");
 
   // Header row selection state
-  const [excelPreview, setExcelPreview] = useState<any>(null);
+  const [excelPreview, setExcelPreview] = useState<ExcelPreviewState | null>(null);
   const [selectedHeaderRow, setSelectedHeaderRow] = useState<number>(1);
   const [showHeaderSelection, setShowHeaderSelection] = useState(false);
 
@@ -65,9 +85,9 @@ export default function Home() {
   );
   const [mappingMode, setMappingMode] = useState<"create" | "select">("create");
   const [excelMode, setExcelMode] = useState<"upload" | "select">("upload");
-  const [availableTemplates, setAvailableTemplates] = useState<any[]>([]);
-  const [availableMappings, setAvailableMappings] = useState<any[]>([]);
-  const [availableExcelFiles, setAvailableExcelFiles] = useState<any[]>([]);
+  const [availableTemplates, setAvailableTemplates] = useState<TemplateData[]>([]);
+  const [availableMappings, setAvailableMappings] = useState<MappingData[]>([]);
+  const [availableExcelFiles, setAvailableExcelFiles] = useState<ExcelFileData[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [selectedMappingId, setSelectedMappingId] = useState<string>("");
   const [selectedExcelId, setSelectedExcelId] = useState<string>("");
@@ -136,7 +156,12 @@ export default function Home() {
     if (mapping) {
       setCurrentMapping(mapping.mappingConfig as Record<string, string>);
       setCurrentMappingId(mapping.id);
-      setUploadedTemplate(mapping.template);
+
+      // Find full template data from available templates
+      const fullTemplate = availableTemplates.find((t) => t.id === mapping.template.id);
+      if (fullTemplate) {
+        setUploadedTemplate(fullTemplate);
+      }
     }
   };
 
@@ -641,7 +666,7 @@ export default function Home() {
                         <div className="overflow-x-auto max-h-96 overflow-y-auto border border-border rounded">
                           <table className="w-full text-xs">
                             <tbody>
-                              {excelPreview.previewRows?.map((row: any) => (
+                              {excelPreview.previewRows?.map((row) => (
                                 <tr
                                   key={row.rowNumber}
                                   onClick={() =>
@@ -658,7 +683,7 @@ export default function Home() {
                                   </td>
                                   {row.cells
                                     .slice(0, 10)
-                                    .map((cell: any, idx: number) => (
+                                    .map((cell, idx: number) => (
                                       <td
                                         key={idx}
                                         className="px-2 py-1.5 whitespace-nowrap"

@@ -109,7 +109,7 @@ export async function GET(
       // Set response headers for ZIP download
       const fileName = `${job.template.name.replace(/[^a-z0-9]/gi, '_')}_${job.id}.zip`;
 
-      const response = new NextResponse(archive as any, {
+      const response = new NextResponse(archive as unknown as ReadableStream, {
         headers: {
           'Content-Type': 'application/zip',
           'Content-Disposition': `attachment; filename="${fileName}"`,

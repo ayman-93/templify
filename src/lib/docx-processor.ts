@@ -49,6 +49,8 @@ export async function extractPlaceholders(
 
 export interface DocumentGenerationOptions {
   templatePath: string;
+  // Template data can contain any value type from Excel cells (strings, numbers, dates, etc.)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: Record<string, any>;
   outputPath: string;
 }
@@ -105,6 +107,8 @@ export async function generateDocument(
  */
 export async function generateDocuments(
   templatePath: string,
+  // Excel row data with dynamic column names and mixed value types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   dataRows: Record<string, any>[],
   outputDir: string,
   fileNameTemplate: string = 'document_{{index}}.docx',

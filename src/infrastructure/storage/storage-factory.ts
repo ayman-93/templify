@@ -1,7 +1,29 @@
 import { IStorageProvider } from '@/core/interfaces/storage-provider.interface';
-import { S3StorageAdapter } from './adapters/s3-storage.adapter';
+import { S3StorageAdapter, S3StorageConfig } from './adapters/s3-storage.adapter';
 import { LocalStorageAdapter } from './adapters/local-storage.adapter';
 import { getConfig } from '@/shared/config';
+
+/**
+ * Storage factory options
+ */
+export interface StorageFactoryOptions {
+  // S3 options
+  bucket?: string;
+  region?: string;
+  endpoint?: string;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+
+  // Local storage options
+  uploadDir?: string;
+}
+
+/**
+ * Type guard to check if options are S3-specific
+ */
+function isS3Options(options: StorageFactoryOptions): options is S3StorageConfig {
+  return !!(options.bucket && options.region);
+}
 
 /**
  * Storage Factory
@@ -50,12 +72,12 @@ export class StorageFactory {
   /**
    * Create a new instance (useful for testing)
    */
-  static createNew(type: 'local' | 's3', options?: any): IStorageProvider {
+  static createNew(type: 'local' | 's3', options?: StorageFactoryOptions): IStorageProvider {
     const config = getConfig();
 
     switch (type) {
       case 's3':
-        if (options) {
+        if (options && isS3Options(options)) {
           return new S3StorageAdapter(options);
         }
 

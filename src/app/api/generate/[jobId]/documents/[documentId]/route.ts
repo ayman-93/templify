@@ -77,7 +77,7 @@ export async function GET(
       : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
     // Create response with file stream
-    const response = new NextResponse(fileStream as any, {
+    const response = new NextResponse(fileStream as unknown as ReadableStream, {
       headers: {
         'Content-Type': contentType,
         'Content-Length': stats.size.toString(),

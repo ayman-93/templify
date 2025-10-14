@@ -1,4 +1,4 @@
-import { Queue, Worker, Job, QueueEvents } from 'bullmq';
+import { Queue, Job, QueueEvents } from 'bullmq';
 import Redis from 'ioredis';
 
 // Redis connection
@@ -42,6 +42,8 @@ export interface DocumentGenerationJobData {
   mappingConfig: Record<string, string>;
   excelData: {
     columns: string[];
+    // Excel rows contain mixed-type cell values (strings, numbers, dates, etc.)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     rows: Record<string, any>[];
     rowCount: number;
   };

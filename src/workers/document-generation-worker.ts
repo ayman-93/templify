@@ -25,6 +25,8 @@ const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', 
  */
 async function processDocumentGeneration(
   job: Job<DocumentGenerationJobData>
+  // BullMQ job processor can return any value type
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
   console.log(`[Worker] Processing job ${job.id}...`);
 

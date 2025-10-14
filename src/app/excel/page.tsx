@@ -26,11 +26,9 @@ import {
   Upload,
   Trash2,
   Eye,
-  Edit2,
-  Download,
   Loader2,
-  X,
 } from "lucide-react";
+import type { ExcelRow } from "@/shared/types";
 
 interface ExcelFile {
   id: string;
@@ -58,7 +56,7 @@ interface ExcelPreviewData {
   totalRows: number;
   totalColumns: number;
   columns: string[];
-  rows: Record<string, any>[];
+  rows: ExcelRow[];
   rowCount: number;
   sheetNames: string[];
   fileSize?: number;

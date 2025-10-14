@@ -73,7 +73,7 @@ export class PdfProcessorAdapter implements IPdfProcessor {
       // Try to convert a simple test (if needed)
       // For now, assume LibreOffice is available if we get this far
       return true;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }

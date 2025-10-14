@@ -1,9 +1,9 @@
-import { GenerationJobData, ProgressCallback } from '@/shared/types';
+import { GenerationJobData, ExcelRow } from '@/shared/types';
+import { Prisma } from '@prisma/client';
 import { IStorageProvider } from '@/core/interfaces/storage-provider.interface';
 import { IDocxProcessor, IPdfProcessor } from '@/core/interfaces/file-processor.interface';
 import { IJobRepository } from '@/core/interfaces/repository.interface';
 import { FilePath } from '@/core/domain/value-objects/file-path.vo';
-import { Progress } from '@/core/domain/value-objects/progress.vo';
 import { JobId } from '@/core/domain/value-objects/job-id.vo';
 import { FileProcessingError, StorageError } from '@/shared/errors/app-error';
 import { existsSync } from 'fs';
@@ -36,7 +36,7 @@ export class ProcessDocumentGenerationUseCase {
       onProgress?: (progress: number) => Promise<void>;
     }
   ): Promise<void> {
-    const jobId = JobId.create(jobData.jobId);
+    const _jobId = JobId.create(jobData.jobId);
 
     try {
       // 1. Load job entity
@@ -235,7 +235,7 @@ export class ProcessDocumentGenerationUseCase {
     filePaths: string[],
     uploadedUrls: string[],
     fileSizes: Map<string, number>,
-    excelRows: Record<string, any>[]
+    excelRows: ExcelRow[]
   ): Promise<void> {
     const { prisma } = await import('@/lib/prisma');
 
@@ -245,7 +245,7 @@ export class ProcessDocumentGenerationUseCase {
       fileName: path.basename(filePath),
       filePath: uploadedUrls[index] || filePath,
       fileSize: fileSizes.get(filePath) || null,
-      rowData: excelRows[index],
+      rowData: excelRows[index] as Prisma.InputJsonValue,
     }));
 
     await prisma.generatedDocument.createMany({

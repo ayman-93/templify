@@ -8,6 +8,8 @@ export class AppError extends Error {
     public readonly statusCode: number = 500,
     public readonly code: string = 'INTERNAL_ERROR',
     public readonly isOperational: boolean = true,
+    // Error details can contain various diagnostic information of different types
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     public readonly details?: Record<string, any>
   ) {
     super(message);

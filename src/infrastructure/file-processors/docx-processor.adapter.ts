@@ -1,5 +1,5 @@
 import { IDocxProcessor } from '@/core/interfaces/file-processor.interface';
-import { DocumentGenerationResult, ProgressCallback } from '@/shared/types';
+import { DocumentGenerationResult, ProgressCallback, DocumentData } from '@/shared/types';
 import { FileProcessingError } from '@/shared/errors/app-error';
 import * as docxLib from '@/lib/docx-processor';
 
@@ -10,7 +10,7 @@ import * as docxLib from '@/lib/docx-processor';
 export class DocxProcessorAdapter implements IDocxProcessor {
   async generateDocuments(
     templatePath: string,
-    dataRows: Record<string, any>[],
+    dataRows: DocumentData[],
     outputDir: string,
     fileNameTemplate: string = 'document_{{index}}.docx',
     onProgress?: ProgressCallback
@@ -37,7 +37,7 @@ export class DocxProcessorAdapter implements IDocxProcessor {
 
   async generateDocument(
     templatePath: string,
-    data: Record<string, any>,
+    data: DocumentData,
     outputPath: string
   ): Promise<void> {
     try {
@@ -81,7 +81,7 @@ export class DocxProcessorAdapter implements IDocxProcessor {
     try {
       const result = await docxLib.extractPlaceholders(templatePath);
       return result.success;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }

@@ -76,7 +76,7 @@ export default function TemplatesPage() {
       } else {
         setError(data.error || 'Failed to fetch templates');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to fetch templates');
     } finally {
       setIsLoading(false);
@@ -99,7 +99,7 @@ export default function TemplatesPage() {
         const data = await response.json();
         alert(`Error: ${data.error}`);
       }
-    } catch (err) {
+    } catch (_err) {
       alert('Failed to delete template');
     }
   };

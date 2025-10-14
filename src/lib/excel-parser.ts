@@ -4,6 +4,8 @@ import fs from 'fs';
 export interface ExcelParseResult {
   success: boolean;
   columns: string[];
+  // Excel cells contain mixed types: strings, numbers, dates, formulas, rich text
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   rows: Record<string, any>[];
   rowCount: number;
   error?: string;
@@ -38,7 +40,7 @@ export async function parseExcelFile(
     const headerRow = worksheet.getRow(headerRowNumber);
     const columns: string[] = [];
 
-    headerRow.eachCell((cell, colNumber) => {
+    headerRow.eachCell((cell, _colNumber) => {
       const value = cell.value?.toString().trim();
       if (value) {
         columns.push(value);
@@ -56,12 +58,16 @@ export async function parseExcelFile(
     }
 
     // Extract data rows
+    // Excel cells contain mixed types: strings, numbers, dates, formulas, rich text
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows: Record<string, any>[] = [];
 
     worksheet.eachRow((row, rowNumber) => {
       // Skip rows before and including header row
       if (rowNumber <= headerRowNumber) return;
 
+      // Dynamic column names from Excel header row
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const rowData: Record<string, any> = {};
       let hasData = false;
 
@@ -70,7 +76,8 @@ export async function parseExcelFile(
         if (columnName) {
           const value = cell.value;
 
-          // Handle different cell value types
+          // Handle different cell value types (dates, formulas, rich text, hyperlinks)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           let parsedValue: any = value;
 
           if (value && typeof value === 'object') {
@@ -84,7 +91,9 @@ export async function parseExcelFile(
             }
             // Handle rich text
             else if ('richText' in value) {
+              // ExcelJS rich text object structure is complex and untyped
               parsedValue = value.richText
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 .map((rt: any) => rt.text)
                 .join('');
             }
@@ -180,6 +189,8 @@ export async function getExcelPreviewRows(
   sheetIndex: number = 0
 ): Promise<{
   success: boolean;
+  // Preview cells contain raw Excel values of mixed types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   rows: Array<{ rowNumber: number; cells: any[] }>;
   error?: string;
 }> {
@@ -197,18 +208,24 @@ export async function getExcelPreviewRows(
       };
     }
 
+    // Preview rows with raw cell values of mixed types
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows: Array<{ rowNumber: number; cells: any[] }> = [];
     let processedRows = 0;
 
     worksheet.eachRow((row, rowNumber) => {
       if (processedRows >= rowCount) return;
 
+      // Array of mixed-type cell values
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const cells: any[] = [];
 
       // Get all cells in the row, including empty ones
       const maxCol = row.cellCount;
       for (let colNum = 1; colNum <= maxCol; colNum++) {
         const cell = row.getCell(colNum);
+        // Excel cell values can be strings, numbers, dates, formulas, rich text
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let cellValue: any = cell.value;
 
         // Handle different cell value types
@@ -223,7 +240,9 @@ export async function getExcelPreviewRows(
           }
           // Handle rich text
           else if ('richText' in cellValue) {
+            // ExcelJS rich text object structure is complex and untyped
             cellValue = cellValue.richText
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               .map((rt: any) => rt.text)
               .join('');
           }
@@ -309,9 +328,14 @@ export async function validateExcelFile(
  * Map Excel data to template placeholders
  */
 export function mapDataToPlaceholders(
+  // Excel row with dynamic column names and mixed value types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   excelRow: Record<string, any>,
   mapping: Record<string, string>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Record<string, any> {
+  // Mapped data preserves mixed value types from Excel
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mappedData: Record<string, any> = {};
 
   Object.entries(mapping).forEach(([placeholder, columnName]) => {

@@ -18,12 +18,18 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      "**/*.d.ts", // Ignore all TypeScript declaration files
     ],
-  },
-  {
     rules: {
       "@typescript-eslint/no-explicit-any": "warn", // Relax to warning instead of error
-      "@typescript-eslint/no-unused-vars": "warn",  // Relax unused vars to warning
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_", // Ignore unused parameters starting with underscore
+          varsIgnorePattern: "^_", // Ignore unused variables starting with underscore
+          caughtErrorsIgnorePattern: "^_", // Ignore unused catch variables starting with underscore
+        },
+      ],
     },
   },
 ];

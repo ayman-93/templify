@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,6 @@ import {
   ArrowRight,
   Calendar,
   FileText,
-  Download,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -73,7 +72,7 @@ export default function MappingsPage() {
       } else {
         setError(data.error || 'Failed to fetch mappings');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to fetch mappings');
     } finally {
       setIsLoading(false);
@@ -96,7 +95,7 @@ export default function MappingsPage() {
         const data = await response.json();
         alert(`Error: ${data.error}`);
       }
-    } catch (err) {
+    } catch (_err) {
       alert('Failed to delete mapping');
     }
   };

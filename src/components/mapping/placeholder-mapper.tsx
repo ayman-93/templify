@@ -15,6 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ArrowRight, Save, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
+import type { ExcelRow } from '@/shared/types';
 
 interface PlaceholderMapperProps {
   placeholders: string[];
@@ -22,7 +23,7 @@ interface PlaceholderMapperProps {
   templateId: string;
   initialMapping?: Record<string, string>;
   onMappingComplete: (mapping: Record<string, string>, mappingId?: string) => void;
-  previewData?: Record<string, any>;
+  previewData?: ExcelRow;
 }
 
 export function PlaceholderMapper({

@@ -30,7 +30,6 @@ import { DocumentList } from './document-list';
 // ============================================================================
 
 export interface GenerationSuccessCardProps {
-  excelRowCount: number;
   onDownloadAll: () => void;
   onReset: () => void;
 }
@@ -40,7 +39,6 @@ export interface GenerationSuccessCardProps {
 // ============================================================================
 
 export function GenerationSuccessCard({
-  excelRowCount,
   onDownloadAll,
   onReset,
 }: GenerationSuccessCardProps) {

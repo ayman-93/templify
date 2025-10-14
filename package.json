@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint src/",
     "worker": "tsx src/workers/document-generation-worker.ts",
     "dev:all": "concurrently \"npm run dev\" \"npm run worker\"",
     "cleanup": "tsx src/scripts/cleanup-storage.ts",

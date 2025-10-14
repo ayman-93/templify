@@ -112,5 +112,5 @@ export interface DocumentEntity {
   fileName: string;
   filePath: string;
   fileSize: number | null;
-  rowData: Record<string, any>;
+  rowData: Record<string, unknown>;
 }

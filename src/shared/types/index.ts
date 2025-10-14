@@ -38,11 +38,35 @@ export interface FileReference {
 }
 
 /**
+ * Excel cell value types
+ */
+export type ExcelCellValue = string | number | boolean | null;
+
+/**
+ * Excel row data (column name to cell value mapping)
+ */
+export type ExcelRow = Record<string, ExcelCellValue>;
+
+/**
+ * Job return value from queue processing
+ * Can be any structure depending on job type
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type JobReturnValue = any;
+
+/**
+ * Document data for DOCX processing
+ * Flexible structure to handle various template data
+ */
+export type DocumentData = Record<string, unknown>;
+
+/**
  * Excel data structure
+ * Uses ExcelRow (with typed cell values) for Excel parsing
  */
 export interface ExcelData {
   columns: string[];
-  rows: Record<string, any>[];
+  rows: ExcelRow[];
   rowCount: number;
 }
 
@@ -119,12 +143,16 @@ export interface PaginatedResponse<T> {
 /**
  * API response wrapper
  */
+// Generic API response can contain any data type depending on endpoint
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
   error?: {
     message: string;
     code: string;
+    // Error details can contain various diagnostic information
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     details?: Record<string, any>;
   };
 }
@@ -150,3 +178,69 @@ export type Optional<T> = T | null | undefined;
  * Nullable type utility
  */
 export type Nullable<T> = T | null;
+
+/**
+ * Frontend component types
+ */
+
+// Template interface for frontend
+export interface TemplateData {
+  id: string;
+  name: string;
+  description?: string;
+  placeholders: string[];
+  filePath: string;
+  originalName: string;
+  fileSize?: number;
+  createdAt: string;
+}
+
+// Excel file interface for frontend lists
+export interface ExcelFileData {
+  id: string;
+  name: string;
+  filePath: string;
+  originalName: string;
+  headerRowNumber: number;
+  totalRows: number;
+  totalColumns: number;
+  columns: string[];
+  sheetNames: string[];
+  fileSize?: number;
+  createdAt: string;
+  _count?: {
+    jobs: number;
+    mappings: number;
+  };
+}
+
+// Mapping interface for frontend
+export interface MappingData {
+  id: string;
+  name: string;
+  mappingConfig: MappingConfig;
+  template: {
+    id: string;
+    name: string;
+  };
+  createdAt: string;
+}
+
+// Document interface for generated documents
+export interface GeneratedDocumentData {
+  id: string;
+  fileName: string;
+  filePath: string;
+  rowIndex: number;
+  status: 'SUCCESS' | 'FAILED';
+  error?: string;
+  createdAt: string;
+}
+
+// Job progress data from API
+export interface JobProgressData {
+  progress: number;
+  processedRows: number;
+  isComplete: boolean;
+  errorMessage?: string;
+}

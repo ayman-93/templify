@@ -1,6 +1,7 @@
 import { ITemplateRepository, TemplateEntity } from '@/core/interfaces/repository.interface';
 import { prisma } from '@/lib/prisma';
 import { DatabaseError } from '@/shared/errors/app-error';
+import type { Prisma, Template } from '@prisma/client';
 
 /**
  * Template Repository Implementation
@@ -92,7 +93,16 @@ export class TemplateRepository implements ITemplateRepository {
     }
   }
 
-  async findAllWithStats(): Promise<any[]> {
+  async findAllWithStats(): Promise<Prisma.TemplateGetPayload<{
+    include: {
+      _count: {
+        select: {
+          mappings: true;
+          jobs: true;
+        };
+      };
+    };
+  }>[]> {
     try {
       const templates = await prisma.template.findMany({
         orderBy: { createdAt: 'desc' },
@@ -115,7 +125,17 @@ export class TemplateRepository implements ITemplateRepository {
     }
   }
 
-  async findByIdWithDetails(id: string): Promise<any | null> {
+  async findByIdWithDetails(id: string): Promise<Prisma.TemplateGetPayload<{
+    include: {
+      mappings: true;
+      _count: {
+        select: {
+          mappings: true;
+          jobs: true;
+        };
+      };
+    };
+  }> | null> {
     try {
       const template = await prisma.template.findUnique({
         where: { id },
@@ -146,16 +166,14 @@ export class TemplateRepository implements ITemplateRepository {
     originalName?: string;
     placeholders: string[];
     fileSize?: number;
-  }): Promise<any> {
+  }): Promise<Template> {
     try {
       const template = await prisma.template.create({
         data: {
           name: data.name,
           description: data.description,
           filePath: data.filePath,
-          ...(data.originalName && { originalName: data.originalName }),
           placeholders: data.placeholders,
-          ...(data.fileSize && { fileSize: data.fileSize }),
         },
       });
 
@@ -175,7 +193,7 @@ export class TemplateRepository implements ITemplateRepository {
       description?: string | null;
       placeholders?: string[];
     }
-  ): Promise<any> {
+  ): Promise<Template> {
     try {
       const template = await prisma.template.update({
         where: { id },
@@ -195,7 +213,7 @@ export class TemplateRepository implements ITemplateRepository {
     }
   }
 
-  private toDomain(raw: any): TemplateEntity {
+  private toDomain(raw: Template): TemplateEntity {
     return {
       id: raw.id,
       name: raw.name,

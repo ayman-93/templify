@@ -57,7 +57,7 @@ export class ExcelParserAdapter implements IExcelParser {
     try {
       const result = await this.parse(filePath);
       return result.success;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }

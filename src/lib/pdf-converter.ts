@@ -4,6 +4,8 @@ import path from 'path';
 import libre from 'libreoffice-convert';
 
 // Wrap libre.convert to handle both Promise and callback versions
+// LibreOffice-convert library has untyped options parameter
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const convertAsync = async (buffer: Buffer, format: string, options: any): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
     libre.convert(buffer, format, options, (err: Error | null, data: Buffer) => {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { AppError, ValidationError } from './app-error';
+import { AppError } from './app-error';
 import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
 
@@ -102,6 +102,8 @@ export function handleApiError(error: unknown): NextResponse {
  * Error response builder for consistent error formatting
  */
 export class ErrorResponse {
+  // Error details can contain various diagnostic information of different types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static badRequest(message: string, details?: Record<string, any>) {
     return NextResponse.json(
       { error: message, code: 'BAD_REQUEST', details },

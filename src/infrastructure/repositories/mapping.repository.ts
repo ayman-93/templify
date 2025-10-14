@@ -1,6 +1,7 @@
 import { IMappingRepository, MappingEntity } from '@/core/interfaces/repository.interface';
 import { prisma } from '@/lib/prisma';
 import { DatabaseError } from '@/shared/errors/app-error';
+import type { Mapping } from '@prisma/client';
 
 /**
  * Mapping Repository Implementation
@@ -78,7 +79,7 @@ export class MappingRepository implements IMappingRepository {
     }
   }
 
-  private toDomain(raw: any): MappingEntity {
+  private toDomain(raw: Mapping): MappingEntity {
     return {
       id: raw.id,
       name: raw.name,
