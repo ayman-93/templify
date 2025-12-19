@@ -1,0 +1,73 @@
+appId: com.templify.desktop
+productName: Templify
+copyright: Copyright © 2024
+
+directories:
+  output: dist-electron
+  buildResources: resources
+
+# Include compiled Electron code and shared modules
+files:
+  - electron/dist/**/*
+  - shared/**/*
+  - prisma/**/*
+  - dist-renderer/**/*
+  - node_modules/**/*
+  - package.json
+  - "!**/*.ts"
+  - "!**/*.tsx"
+  - "!**/*.map"
+  - "!**/node_modules/.cache/**"
+  - "!**/.git/**"
+  - "!**/tests/**"
+  # Exclude non-Windows sharp native bindings
+  - "!**/node_modules/@img/sharp-darwin-*/**"
+  - "!**/node_modules/@img/sharp-linux-*/**"
+  - "!**/node_modules/@img/sharp-linuxmusl-*/**"
+  - "!**/node_modules/@img/sharp-wasm32/**"
+
+# Bundle LibreOffice Portable for offline PDF conversion
+extraResources:
+  - from: resources/libreoffice-portable
+    to: libreoffice-portable
+    filter:
+      - "**/*"
+
+# Windows configuration
+win:
+  target:
+    - target: dir
+      arch:
+        - x64
+    - target: zip
+      arch:
+        - x64
+  icon: resources/icons/icon.ico
+  artifactName: "${productName}-Setup-${version}.${ext}"
+  # Disable code signing for cross-platform builds (no certificate)
+  signAndEditExecutable: false
+
+# NSIS installer options
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Templify
+  installerIcon: resources/icons/icon.ico
+  uninstallerIcon: resources/icons/icon.ico
+  installerHeaderIcon: resources/icons/icon.ico
+
+# asar archive configuration
+asar: true
+asarUnpack:
+  - "**/*.node"
+  - "**/node_modules/sharp/**/*"
+  - "**/node_modules/better-sqlite3/**/*"
+
+# Disable auto-update for now (will be enabled later)
+publish: null
+
+# Build hooks
+beforeBuild: scripts/electron-before-build.js

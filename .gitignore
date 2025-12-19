@@ -41,3 +41,14 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# Electron
+/dist-electron/
+/electron/dist/
+
+# LibreOffice Portable (too large for git, ~150MB)
+/resources/libreoffice-portable/
+
+# Database files
+*.db
+*.db-journal

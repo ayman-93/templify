@@ -1,12 +1,13 @@
 // Prisma schema for Templify
 // Document generation and notification system
+// SQLite database for offline desktop operation
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -15,7 +16,7 @@ model Template {
   name        String
   description String?
   filePath    String   // Path to uploaded .docx file
-  placeholders String[] // Array of extracted placeholders
+  placeholders String  @default("[]") // JSON array of extracted placeholders
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -33,7 +34,7 @@ model Mapping {
   template    Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   // JSON object: { "placeholder": "excelColumnName" }
-  mappingConfig Json
+  mappingConfig String  @default("{}")
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -50,11 +51,11 @@ model NotificationTemplate {
   template    Template? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
   subject     String
-  body        String   @db.Text
+  body        String
   greeting    String?
 
-  // Array of placeholders used in notification
-  placeholders String[]
+  // JSON array of placeholders used in notification
+  placeholders String  @default("[]")
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -69,13 +70,14 @@ model Channel {
   notificationTemplateId  String
   notificationTemplate    NotificationTemplate @relation(fields: [notificationTemplateId], references: [id], onDelete: Cascade)
 
-  channelType             ChannelType
+  // Channel type: EMAIL, SMS, WHATSAPP
+  channelType             String
 
   // JSON object for channel-specific config
   // Email: { senderEmail, senderName, apiKey }
   // SMS: { fromNumber, apiKey, apiSecret }
   // WhatsApp: { fromNumber, apiKey, apiSecret }
-  config                  Json
+  config                  String  @default("{}")
 
   enabled                 Boolean @default(true)
 
@@ -83,12 +85,6 @@ model Channel {
   updatedAt               DateTime @updatedAt
 
   @@map("channels")
-}
-
-enum ChannelType {
-  EMAIL
-  SMS
-  WHATSAPP
 }
 
 model ExcelFile {
@@ -99,8 +95,8 @@ model ExcelFile {
   headerRowNumber Int      @default(1)
   totalRows       Int
   totalColumns    Int
-  columns         String[] // Array of column names
-  sheetNames      String[] // Available sheets
+  columns         String   @default("[]") // JSON array of column names
+  sheetNames      String   @default("[]") // JSON array of available sheets
   fileSize        Int?     // In bytes
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -126,16 +122,17 @@ model GenerationJob {
   excelFileId String?
   excelFile   ExcelFile? @relation(fields: [excelFileId], references: [id], onDelete: SetNull)
 
-  status      JobStatus @default(PENDING)
+  // Job status: PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED
+  status      String   @default("PENDING")
 
   totalRows   Int @default(0)
   processedRows Int @default(0)
 
-  // Array of generated document file paths
-  outputFiles Json @default("[]")
+  // JSON array of generated document file paths
+  outputFiles String @default("[]")
 
   // Error message if job failed
-  errorMessage String? @db.Text
+  errorMessage String?
 
   createdAt   DateTime @default(now())
   completedAt DateTime?
@@ -146,35 +143,23 @@ model GenerationJob {
   @@map("generation_jobs")
 }
 
-enum JobStatus {
-  PENDING
-  PROCESSING
-  COMPLETED
-  FAILED
-  CANCELLED
-}
-
 model NotificationLog {
   id          String   @id @default(cuid())
   jobId       String
   job         GenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   rowIndex    Int
-  channelType ChannelType
+  // Channel type: EMAIL, SMS, WHATSAPP
+  channelType String
   recipient   String
 
-  status      NotificationStatus
-  errorMessage String? @db.Text
+  // Notification status: SENT, FAILED, PENDING
+  status      String
+  errorMessage String?
 
   sentAt      DateTime @default(now())
 
   @@map("notification_logs")
-}
-
-enum NotificationStatus {
-  SENT
-  FAILED
-  PENDING
 }
 
 model GeneratedDocument {
@@ -187,12 +172,36 @@ model GeneratedDocument {
   filePath        String        // S3 URL or local path
   fileSize        Int?          // In bytes
 
-  // Store Excel row data for Phase 3 notifications
-  rowData         Json          // Complete Excel row as JSON
+  // Store Excel row data for Phase 3 notifications (JSON object)
+  rowData         String        @default("{}")
 
   generatedAt     DateTime      @default(now())
 
   @@index([jobId])
   @@index([jobId, rowIndex])
   @@map("generated_documents")
+}
+
+// Notification queue for offline-capable notification delivery
+model NotificationQueue {
+  id              String    @id @default(cuid())
+  channelType     String    // 'EMAIL' | 'SMS' | 'WHATSAPP'
+  recipient       String    // Email address, phone number, etc.
+  subject         String?   // Email subject (optional for SMS/WhatsApp)
+  body            String    // Message body
+  attachments     String    @default("[]") // JSON array of file paths
+
+  // Queue status: PENDING, PROCESSING, SENT, FAILED
+  status          String    @default("PENDING")
+  retryCount      Int       @default(0)
+  maxRetries      Int       @default(3)
+  lastError       String?   // Last error message if failed
+
+  createdAt       DateTime  @default(now())
+  processedAt     DateTime? // When the notification was sent
+  nextRetryAt     DateTime? // Scheduled retry time
+
+  @@index([status])
+  @@index([nextRetryAt])
+  @@map("notification_queue")
 }
