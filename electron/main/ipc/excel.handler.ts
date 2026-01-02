@@ -13,8 +13,8 @@ import { ipcSuccess, ipcError } from './index';
 import path from 'path';
 import { writeFile, mkdir, unlink, stat } from 'fs/promises';
 import { existsSync } from 'fs';
-import { serializeArray, parseArray } from '../../../shared/shared/utils/sqlite-json';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { serializeArray, parseArray } from '../../../shared/utils/sqlite-json';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
 

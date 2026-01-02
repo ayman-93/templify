@@ -1,7 +1,7 @@
 import { FilePath } from "../value-objects/file-path.vo";
 import { Progress } from "../value-objects/progress.vo";
 import { JobId } from "../value-objects/job-id.vo";
-import { ExcelData, JobStatus } from "@shared/shared/types";
+import { ExcelData, JobStatus } from "@shared/types";
 
 export interface GenerationJobProps {
   id: JobId;
@@ -122,10 +122,11 @@ export class GenerationJobEntity {
 
   /**
    * Start job processing
-   * Transition from PENDING to PROCESSING
+   * Transition from PENDING or PROCESSING to PROCESSING
+   * (Allows restart from PROCESSING for retry scenarios)
    */
   start(): void {
-    if (this.props.status !== "PENDING") {
+    if (this.props.status !== "PENDING" && this.props.status !== "PROCESSING") {
       throw new Error(`Cannot start job with status ${this.props.status}`);
     }
     this.props.status = "PROCESSING";

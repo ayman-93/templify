@@ -224,6 +224,19 @@ const electronAPI = {
   },
 
   // -------------------------------------------------------------------------
+  // System (2 channels)
+  // -------------------------------------------------------------------------
+  system: {
+    /** Get active PDF converter info */
+    getConverterInfo: (): Promise<IpcResponse> =>
+      ipcRenderer.invoke('system:getConverterInfo'),
+
+    /** Get all available PDF converters */
+    getAvailableConverters: (): Promise<IpcResponse> =>
+      ipcRenderer.invoke('system:getAvailableConverters'),
+  },
+
+  // -------------------------------------------------------------------------
   // Event Subscriptions (main → renderer)
   // -------------------------------------------------------------------------
   events: {
@@ -325,6 +338,12 @@ declare global {
         testConnection: (channelType: string) => Promise<IpcResponse>;
         clearQueue: (options?: unknown) => Promise<IpcResponse>;
         getAvailableChannels: () => Promise<IpcResponse>;
+      };
+
+      // System (2)
+      system: {
+        getConverterInfo: () => Promise<IpcResponse>;
+        getAvailableConverters: () => Promise<IpcResponse>;
       };
 
       // Events

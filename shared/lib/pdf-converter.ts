@@ -4,7 +4,7 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
 import libre from 'libreoffice-convert';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.pdf;
 
@@ -22,16 +22,52 @@ const convertAsync = async (buffer: Buffer, format: string, options: any): Promi
   });
 };
 
+export type ConverterUsed = 'word' | 'libreoffice' | 'unknown';
+
 export interface PDFConversionOptions {
   inputPath: string;
   outputPath?: string; // If not provided, will use input path with .pdf extension
   embedFonts?: boolean; // Whether to embed fonts in PDF (default: true)
+  preferredConverter?: 'word' | 'libreoffice'; // Which converter to use (default: auto-detect)
+  wordPath?: string | null; // Path to Word executable (for Word conversion)
 }
 
 export interface PDFConversionResult {
   success: boolean;
   outputPath?: string;
   error?: string;
+  converterUsed?: ConverterUsed;
+}
+
+/**
+ * Convert using Microsoft Word via PowerShell COM automation
+ * Word provides excellent PDF output quality and font embedding
+ */
+async function convertWithWord(
+  inputPath: string,
+  outputPath: string
+): Promise<void> {
+  // Use absolute paths - PowerShell COM requires full paths
+  const absInputPath = path.resolve(inputPath).replace(/\\/g, '/');
+  const absOutputPath = path.resolve(outputPath).replace(/\\/g, '/');
+
+  // PowerShell script as single line with semicolons separating statements
+  // ExportAsFixedFormat with wdExportFormatPDF (17) format
+  const psScript = `$word = New-Object -ComObject Word.Application; $word.Visible = $false; $word.DisplayAlerts = 0; try { $doc = $word.Documents.Open('${absInputPath}'); $doc.ExportAsFixedFormat('${absOutputPath}', 17); $doc.Close([ref]$false) } finally { $word.Quit(); [System.Runtime.Interopservices.Marshal]::ReleaseComObject($word) | Out-Null }`;
+
+  // Execute PowerShell script
+  const command = `powershell -NoProfile -ExecutionPolicy Bypass -Command "${psScript.replace(/"/g, '\\"')}"`;
+
+  logger.debug('Converting with Microsoft Word', { inputPath: absInputPath, outputPath: absOutputPath });
+
+  await execAsync(command, { timeout: 60000 }); // 60 second timeout
+
+  // Verify output was created
+  if (!existsSync(absOutputPath)) {
+    throw new Error('Word conversion completed but output file was not created');
+  }
+
+  logger.debug('Word conversion successful', { outputPath: absOutputPath });
 }
 
 /**
@@ -69,28 +105,33 @@ async function convertWithLibreOfficeCLI(
 }
 
 /**
- * Convert a .docx file to PDF using LibreOffice
+ * Convert a .docx file to PDF
  *
- * @param options - Conversion options including font embedding
- * @returns Conversion result with output path or error
+ * @param options - Conversion options including font embedding and converter preference
+ * @returns Conversion result with output path, error, and which converter was used
+ *
+ * Converter Priority:
+ * - If preferredConverter is 'word' and wordPath is provided, uses Microsoft Word
+ * - If preferredConverter is 'libreoffice' or Word fails, uses LibreOffice
  *
  * Font Embedding:
  * - Embeds fonts by default to preserve Arabic and other special fonts
- * - Uses direct LibreOffice CLI for reliable font embedding
- * - Falls back to libreoffice-convert npm package if CLI fails
+ * - Word: Uses ExportAsFixedFormat for excellent font embedding
+ * - LibreOffice: Uses CLI with EmbedStandardFonts option
  * - Tagged PDF format for better RTL (right-to-left) text support
  */
 export async function convertDocxToPDF(
   options: PDFConversionOptions
 ): Promise<PDFConversionResult> {
   try {
-    const { inputPath, outputPath, embedFonts = true } = options;
+    const { inputPath, outputPath, embedFonts = true, preferredConverter, wordPath } = options;
 
     // Verify input file exists
     if (!existsSync(inputPath)) {
       return {
         success: false,
         error: 'Input file does not exist',
+        converterUsed: 'unknown',
       };
     }
 
@@ -99,6 +140,7 @@ export async function convertDocxToPDF(
       return {
         success: false,
         error: 'Input file must be a .docx file',
+        converterUsed: 'unknown',
       };
     }
 
@@ -106,8 +148,27 @@ export async function convertDocxToPDF(
     const finalOutputPath =
       outputPath || inputPath.replace(/\.docx$/i, '.pdf');
 
-    logger.info('Converting with font embedding', { embedFonts, inputPath });
+    logger.info('Starting PDF conversion', { embedFonts, inputPath, preferredConverter });
 
+    // Try Word first if it's preferred and available
+    if (preferredConverter === 'word' && wordPath) {
+      try {
+        logger.info('Using Microsoft Word for conversion');
+        await convertWithWord(inputPath, finalOutputPath);
+        return {
+          success: true,
+          outputPath: finalOutputPath,
+          converterUsed: 'word',
+        };
+      } catch (wordError) {
+        logger.warn('Word conversion failed, falling back to LibreOffice', {
+          error: wordError instanceof Error ? wordError.message : wordError,
+        });
+        // Fall through to LibreOffice
+      }
+    }
+
+    // Use LibreOffice (either as primary or fallback)
     if (embedFonts) {
       try {
         // Try direct LibreOffice CLI first for better font embedding
@@ -117,6 +178,7 @@ export async function convertDocxToPDF(
         return {
           success: true,
           outputPath: finalOutputPath,
+          converterUsed: 'libreoffice',
         };
       } catch (cliError) {
         logger.warn('CLI conversion failed, falling back to npm package', { error: cliError instanceof Error ? cliError.message : cliError });
@@ -139,13 +201,31 @@ export async function convertDocxToPDF(
     return {
       success: true,
       outputPath: finalOutputPath,
+      converterUsed: 'libreoffice',
     };
   } catch (error) {
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',
+      converterUsed: 'unknown',
     };
   }
+}
+
+export interface BatchConversionOptions {
+  inputPaths: string[];
+  deleteOriginal?: boolean;
+  onProgress?: (current: number, total: number) => Promise<void>;
+  embedFonts?: boolean;
+  preferredConverter?: 'word' | 'libreoffice';
+  wordPath?: string | null;
+}
+
+export interface BatchConversionResult {
+  success: boolean;
+  convertedFiles: string[];
+  errors: Array<{ file: string; error: string }>;
+  converterUsed: ConverterUsed;
 }
 
 /**
@@ -155,25 +235,36 @@ export async function convertDocxToPDF(
  * @param deleteOriginal - Whether to delete original DOCX files after conversion
  * @param onProgress - Optional progress callback
  * @param embedFonts - Whether to embed fonts in PDFs (default: true)
- * @returns Conversion results with success status and any errors
+ * @param preferredConverter - Which converter to prefer ('word' or 'libreoffice')
+ * @param wordPath - Path to Word executable
+ * @returns Conversion results with success status, any errors, and which converter was used
  */
 export async function convertMultipleDocxToPDF(
   inputPaths: string[],
   deleteOriginal: boolean = true,
   onProgress?: (current: number, total: number) => Promise<void>,
-  embedFonts: boolean = true
-): Promise<{
-  success: boolean;
-  convertedFiles: string[];
-  errors: Array<{ file: string; error: string }>;
-}> {
+  embedFonts: boolean = true,
+  preferredConverter?: 'word' | 'libreoffice',
+  wordPath?: string | null
+): Promise<BatchConversionResult> {
   const convertedFiles: string[] = [];
   const errors: Array<{ file: string; error: string }> = [];
+  let converterUsed: ConverterUsed = 'unknown';
 
-  logger.info('Starting batch conversion', { fileCount: inputPaths.length, embedFonts });
+  logger.info('Starting batch conversion', { fileCount: inputPaths.length, embedFonts, preferredConverter });
 
   for (const inputPath of inputPaths) {
-    const result = await convertDocxToPDF({ inputPath, embedFonts });
+    const result = await convertDocxToPDF({
+      inputPath,
+      embedFonts,
+      preferredConverter,
+      wordPath,
+    });
+
+    // Track which converter was used (from first successful conversion)
+    if (result.success && result.converterUsed && converterUsed === 'unknown') {
+      converterUsed = result.converterUsed;
+    }
 
     if (result.success && result.outputPath) {
       convertedFiles.push(result.outputPath);
@@ -201,12 +292,17 @@ export async function convertMultipleDocxToPDF(
     }
   }
 
-  logger.info('Batch conversion complete', { successCount: convertedFiles.length, errorCount: errors.length });
+  logger.info('Batch conversion complete', {
+    successCount: convertedFiles.length,
+    errorCount: errors.length,
+    converterUsed,
+  });
 
   return {
     success: errors.length === 0,
     convertedFiles,
     errors,
+    converterUsed,
   };
 }
 

@@ -9,7 +9,7 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron';
 import { ipcSuccess, ipcError } from './index';
 import { getMainWindow } from '../window';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
 

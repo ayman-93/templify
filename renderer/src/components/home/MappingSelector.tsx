@@ -1,4 +1,4 @@
-import { PlaceholderMapper } from "@/components/mapping/placeholder-mapper";
+import { PlaceholderMapper } from "@/components/mapping/PlaceholderMapper";
 import {
   Card,
   CardContent,
@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Database, Upload } from "lucide-react";
-import type { TemplateData, MappingData } from "@shared/shared/types";
+import type { TemplateData, MappingData } from "@shared/types";
 import type { ExcelDataState } from "@/hooks/use-home-page-state";
 
 interface MappingSelectorProps {

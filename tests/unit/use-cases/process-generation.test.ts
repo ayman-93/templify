@@ -6,9 +6,9 @@ import type {
   IPdfProcessor,
 } from "@shared/core/interfaces/file-processor.interface";
 import type { IJobRepository } from "@shared/core/interfaces/repository.interface";
-import type { GenerationJobData } from "@shared/shared/types";
+import type { GenerationJobData } from "@shared/types";
 import { GenerationJobEntity } from "@shared/core/domain/entities/generation-job.entity";
-import { FileProcessingError, StorageError } from "@shared/shared/errors/app-error";
+import { FileProcessingError, StorageError } from "@shared/errors/app-error";
 
 // ============================================================================
 // Mock Implementations
@@ -204,7 +204,7 @@ describe("ProcessDocumentGenerationUseCase", () => {
       expect(mockJobRepository.save).toHaveBeenCalledTimes(2); // Once for start, once for complete
     });
 
-    it("should update job status to FAILED on error", async () => {
+    it("should throw error on processing failure (failure marking handled by queue)", async () => {
       const mockJob = createMockJobEntity();
       vi.mocked(mockJobRepository.findById).mockResolvedValue(mockJob);
 
@@ -219,8 +219,9 @@ describe("ProcessDocumentGenerationUseCase", () => {
 
       await expect(useCase.execute(jobData)).rejects.toThrow(FileProcessingError);
 
-      // Job should be marked as failed
-      expect(mockJob.fail).toHaveBeenCalled();
+      // Note: job.fail() is NOT called here - the queue/worker handles
+      // marking jobs as failed after all retries are exhausted
+      expect(mockJob.fail).not.toHaveBeenCalled();
     });
   });
 
@@ -326,7 +327,7 @@ describe("ProcessDocumentGenerationUseCase", () => {
       await expect(useCase.execute(jobData)).rejects.toThrow(FileProcessingError);
     });
 
-    it("should mark job as failed when processing throws error", async () => {
+    it("should re-throw errors for queue to handle retries", async () => {
       const mockJob = createMockJobEntity();
       vi.mocked(mockJobRepository.findById).mockResolvedValue(mockJob);
 
@@ -336,8 +337,10 @@ describe("ProcessDocumentGenerationUseCase", () => {
 
       const jobData = createMockJobData();
 
-      await expect(useCase.execute(jobData)).rejects.toThrow();
-      expect(mockJob.fail).toHaveBeenCalledWith("Unexpected error");
+      await expect(useCase.execute(jobData)).rejects.toThrow("Unexpected error");
+      // Note: job.fail() is NOT called here - the queue/worker handles
+      // marking jobs as failed after all retries are exhausted
+      expect(mockJob.fail).not.toHaveBeenCalled();
     });
   });
 

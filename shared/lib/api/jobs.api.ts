@@ -10,7 +10,7 @@ import type {
   JobListParams,
   JobListResponse,
   JobListItem,
-} from '@shared/shared/types';
+} from '@shared/types';
 
 export class JobsAPI {
   /**

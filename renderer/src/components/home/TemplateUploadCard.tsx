@@ -1,4 +1,4 @@
-import { FileUpload } from "@/components/upload/file-upload";
+import { FileUpload } from "@/components/upload/FileUpload";
 import {
   Card,
   CardContent,
@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FileText, Database, Upload, Loader2 } from "lucide-react";
-import type { TemplateData } from "@shared/shared/types";
+import type { TemplateData } from "@shared/types";
 
 interface TemplateUploadCardProps {
   // Mode

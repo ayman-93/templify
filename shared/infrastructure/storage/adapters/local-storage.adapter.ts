@@ -1,8 +1,8 @@
 import { BaseStorageAdapter } from '../base-storage.adapter';
-import { UploadResult, DownloadResult, DeleteResult, FileReference } from '@shared/shared/types';
-import { StorageError } from '@shared/shared/errors/app-error';
-import { getStoragePaths, StoragePaths } from '@shared/shared/utils/app-paths';
-import { loggers } from '@shared/shared/utils/logger';
+import { UploadResult, DownloadResult, DeleteResult, FileReference } from '@shared/types';
+import { StorageError } from '@shared/errors/app-error';
+import { getStoragePaths, StoragePaths } from '@shared/utils/app-paths';
+import { loggers } from '@shared/utils/logger';
 import path from 'path';
 import { existsSync, statSync, rmSync } from 'fs';
 import { copyFile, unlink, readdir, stat, mkdir, rm } from 'fs/promises';
@@ -39,13 +39,24 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
     try {
       await this.ensureFileExists(file.localPath);
 
-      // For local storage, file is already at localPath
-      // Just return success with the path
-      const storageKey = file.storageKey || path.relative(this.uploadDir, file.localPath);
+      const storageKey = file.storageKey || path.basename(file.localPath);
+      const destPath = path.join(this.uploadDir, storageKey);
+
+      // Ensure destination directory exists
+      await this.ensureDirectoryExists(destPath);
+
+      // Copy file to storage location (if not already there)
+      const sourcePath = path.resolve(file.localPath);
+      const targetPath = path.resolve(destPath);
+
+      if (sourcePath !== targetPath) {
+        await copyFile(file.localPath, destPath);
+        logger.debug('File copied to storage', { from: sourcePath, to: targetPath });
+      }
 
       return {
         success: true,
-        url: file.localPath,
+        url: destPath,
         key: storageKey,
       };
     } catch (error) {

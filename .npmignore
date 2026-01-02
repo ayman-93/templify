@@ -1,0 +1,8 @@
+# Exclude from npm publish
+node_modules/
+dist/
+*.log
+.env
+.env.*
+tests/
+coverage/

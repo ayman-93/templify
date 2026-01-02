@@ -14,7 +14,7 @@ import { ipcSuccess, ipcError } from './index';
 import path from 'path';
 import os from 'os';
 import { writeFile, unlink } from 'fs/promises';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
 

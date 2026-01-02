@@ -39,11 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+*.js.map
 
 /src/generated/prisma
 
 # Electron
 /dist-electron/
+/dist-renderer/
 /electron/dist/
 
 # LibreOffice Portable (too large for git, ~150MB)
@@ -52,3 +54,7 @@ next-env.d.ts
 # Database files
 *.db
 *.db-journal
+/prisma/*.db
+
+# Development uploads (production uses AppData)
+/uploads/

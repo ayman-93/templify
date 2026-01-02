@@ -52,7 +52,7 @@ templify/
    - `ProcessDocumentGenerationUseCase`: Processes documents
 
 3. **Infrastructure Layer** (`shared/infrastructure/`)
-   - Storage: `LocalStorageAdapter`, `S3StorageAdapter`
+   - Storage: `LocalStorageAdapter` (local filesystem)
    - Queue: `InProcessQueueAdapter` (p-queue based)
    - File Processors: `DocxProcessor`, `PdfProcessor`, `ExcelParser`
 

@@ -14,7 +14,7 @@
 
 import { StorageFactory } from '@shared/infrastructure/storage/storage-factory';
 import { prisma } from '../lib/prisma';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.storage;
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { InProcessQueueAdapter, JobProcessor } from "@shared/infrastructure/queue/in-process-queue.adapter";
-import type { GenerationJobData } from "@shared/shared/types";
+import type { GenerationJobData } from "@shared/types";
 
 // ============================================================================
 // Queue Batch Integration Tests

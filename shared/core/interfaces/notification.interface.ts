@@ -9,7 +9,7 @@ import type {
   QueuedNotification,
   ProcessQueueResult,
   NotificationQueueStats,
-} from '@shared/shared/types';
+} from '@shared/types';
 
 /**
  * Base interface for notification channels

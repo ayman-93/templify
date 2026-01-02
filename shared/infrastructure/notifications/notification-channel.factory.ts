@@ -1,21 +1,22 @@
 /**
  * Notification Channel Factory
  * Creates and manages notification channel adapters
+ *
+ * Note: Currently only EMAIL is implemented. SMS and WhatsApp are
+ * reserved for future implementation.
  */
 import type { INotificationChannel } from '@shared/core/interfaces/notification.interface';
-import type { ChannelType, EmailConfig, SmsConfig, WhatsAppConfig } from '@shared/shared/types';
-import { getConfig } from '@shared/shared/config';
+import type { ChannelType, EmailConfig } from '@shared/types';
+import { getConfig } from '@shared/config';
 import { getEmailChannel } from './email-channel.adapter';
-import { getSmsChannel } from './sms-channel.adapter';
-import { getWhatsAppChannel } from './whatsapp-channel.adapter';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.notification;
 
 /**
- * Channel configuration union type
+ * Channel configuration type (currently EMAIL-only)
  */
-export type ChannelConfig = EmailConfig | SmsConfig | WhatsAppConfig;
+export type ChannelConfig = EmailConfig;
 
 /**
  * Notification Channel Factory
@@ -26,9 +27,10 @@ export class NotificationChannelFactory {
 
   /**
    * Create or get a notification channel adapter
-   * @param type - Channel type (EMAIL, SMS, WHATSAPP)
+   * @param type - Channel type (currently only EMAIL is implemented)
    * @param config - Optional channel configuration (uses env config if not provided)
    * @returns The notification channel adapter
+   * @throws Error if channel type is not implemented
    */
   static create(type: ChannelType, config?: ChannelConfig): INotificationChannel {
     // Check if we already have this channel
@@ -42,20 +44,15 @@ export class NotificationChannelFactory {
     let channel: INotificationChannel;
 
     switch (type) {
-      case 'EMAIL':
+      case 'EMAIL': {
         const emailConfig = (config as EmailConfig) || appConfig.notifications?.email;
         channel = getEmailChannel(emailConfig);
         break;
+      }
 
       case 'SMS':
-        const smsConfig = (config as SmsConfig) || appConfig.notifications?.sms;
-        channel = getSmsChannel(smsConfig);
-        break;
-
       case 'WHATSAPP':
-        const whatsappConfig = (config as WhatsAppConfig) || appConfig.notifications?.whatsapp;
-        channel = getWhatsAppChannel(whatsappConfig);
-        break;
+        throw new Error(`${type} channel is not yet implemented`);
 
       default:
         throw new Error(`Unknown channel type: ${type}`);
@@ -77,22 +74,19 @@ export class NotificationChannelFactory {
 
   /**
    * Get all available (configured) channels
+   * Currently only EMAIL is supported
    */
   static getAvailableChannels(): ChannelType[] {
     const available: ChannelType[] = [];
 
-    // Try to create each channel and check if configured
-    const channelTypes: ChannelType[] = ['EMAIL', 'SMS', 'WHATSAPP'];
-
-    for (const type of channelTypes) {
-      try {
-        const channel = this.create(type);
-        if (channel.isConfigured()) {
-          available.push(type);
-        }
-      } catch {
-        // Channel creation failed, skip it
+    // Only check EMAIL since it's the only implemented channel
+    try {
+      const channel = this.create('EMAIL');
+      if (channel.isConfigured()) {
+        available.push('EMAIL');
       }
+    } catch {
+      // Channel creation failed, skip it
     }
 
     return available;
@@ -102,6 +96,11 @@ export class NotificationChannelFactory {
    * Check if a specific channel is available
    */
   static isAvailable(type: ChannelType): boolean {
+    // Only EMAIL is currently implemented
+    if (type !== 'EMAIL') {
+      return false;
+    }
+
     try {
       const channel = this.create(type);
       return channel.isConfigured();

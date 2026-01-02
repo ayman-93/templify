@@ -1,6 +1,6 @@
 import { IDocxProcessor } from '@shared/core/interfaces/file-processor.interface';
-import { DocumentGenerationResult, ProgressCallback, DocumentData } from '@shared/shared/types';
-import { FileProcessingError } from '@shared/shared/errors/app-error';
+import { DocumentGenerationResult, ProgressCallback, DocumentData } from '@shared/types';
+import { FileProcessingError } from '@shared/errors/app-error';
 import * as docxLib from '@shared/lib/docx-processor';
 
 /**

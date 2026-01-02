@@ -17,10 +17,11 @@ import path from 'path';
 import { existsSync, statSync, createWriteStream } from 'fs';
 import { mkdir, unlink, rm, readFile } from 'fs/promises';
 import archiver from 'archiver';
-import { parseArray } from '../../../shared/shared/utils/sqlite-json';
+import { parseArray } from '../../../shared/utils/sqlite-json';
 import { QueueFactory } from '../../../shared/infrastructure/queue/queue-factory';
-import { initializeInProcessQueue } from '../../../shared/workers/in-process-worker';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { initializeInProcessQueue, setConverterConfig } from '../../../shared/workers/in-process-worker';
+import { getActiveConverter } from '../services/converter.service';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.generation;
 
@@ -64,6 +65,14 @@ export function registerGenerationHandlers(): void {
 
   // Initialize in-process queue for Electron desktop
   if (!QueueFactory.isInitialized()) {
+    // Detect and configure PDF converter (Word preferred, LibreOffice fallback)
+    const converter = getActiveConverter();
+    setConverterConfig({
+      preferredConverter: converter.type === 'word' ? 'word' : 'libreoffice',
+      wordPath: converter.type === 'word' ? converter.path : null,
+    });
+    logger.info('PDF converter configured', { type: converter.type, name: converter.name });
+
     initializeInProcessQueue();
   }
 

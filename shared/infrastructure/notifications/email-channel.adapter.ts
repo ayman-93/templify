@@ -10,10 +10,10 @@ import type {
   NotificationPayload,
   NotificationResult,
   EmailConfig,
-} from '@shared/shared/types';
+} from '@shared/types';
 // NotificationError available for future enhanced error handling
-import type { NotificationError as _NotificationError } from '@shared/shared/errors/app-error';
-import { loggers } from '@shared/shared/utils/logger';
+import type { NotificationError as _NotificationError } from '@shared/errors/app-error';
+import { loggers } from '@shared/utils/logger';
 import path from 'path';
 
 const logger = loggers.notification;

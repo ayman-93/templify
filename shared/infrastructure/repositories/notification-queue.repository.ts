@@ -9,10 +9,10 @@ import type {
   NotificationStatus,
   ChannelType,
   NotificationQueueStats,
-} from '@shared/shared/types';
-import { DatabaseError } from '@shared/shared/errors/app-error';
-import { serializeArray, parseArray } from '@shared/shared/utils/sqlite-json';
-import { loggers } from '@shared/shared/utils/logger';
+} from '@shared/types';
+import { DatabaseError } from '@shared/errors/app-error';
+import { serializeArray, parseArray } from '@shared/utils/sqlite-json';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.notification;
 

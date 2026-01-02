@@ -1,12 +1,12 @@
-import { GenerationJobData, ExcelRow } from '@shared/shared/types';
+import { GenerationJobData, ExcelRow } from '@shared/types';
 import { IStorageProvider } from '@shared/core/interfaces/storage-provider.interface';
 import { IDocxProcessor, IPdfProcessor } from '@shared/core/interfaces/file-processor.interface';
 import { IJobRepository } from '@shared/core/interfaces/repository.interface';
 import { FilePath } from '@shared/core/domain/value-objects/file-path.vo';
 import { JobId } from '@shared/core/domain/value-objects/job-id.vo';
-import { FileProcessingError, StorageError } from '@shared/shared/errors/app-error';
-import { serializeJson } from '@shared/shared/utils/sqlite-json';
-import { loggers } from '@shared/shared/utils/logger';
+import { FileProcessingError, StorageError } from '@shared/errors/app-error';
+import { serializeJson } from '@shared/utils/sqlite-json';
+import { loggers } from '@shared/utils/logger';
 import { existsSync } from 'fs';
 import path from 'path';
 import fs from 'fs';
@@ -149,12 +149,12 @@ export class ProcessDocumentGenerationUseCase {
       await this.updateProgress(options?.onProgress, 100);
 
     } catch (error) {
-      // Mark job as failed
-      const job = await this.jobRepository.findById(jobData.jobId);
-      if (job) {
-        job.fail(error instanceof Error ? error.message : 'Unknown error');
-        await this.jobRepository.save(job);
-      }
+      // Don't mark job as failed here - let the queue handle retries
+      // Job will be marked as FAILED by the worker when all retries are exhausted
+      logger.error('Job processing error, will be retried by queue', {
+        jobId: jobData.jobId,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      });
       throw error;
     }
   }

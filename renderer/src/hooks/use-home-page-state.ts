@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNotification } from "@/hooks/use-notification";
 import { ipc, fileToIpcData } from "@/lib/ipc";
-import { loggers } from "@shared/shared/utils/logger";
+import { loggers } from "@shared/utils/logger";
 import type {
   TemplateData,
   ExcelFileData,
   MappingData,
   ExcelRow,
-} from "@shared/shared/types";
+} from "@shared/types";
 
 // Types for Excel data state
 export interface ExcelDataState {

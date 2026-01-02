@@ -11,8 +11,8 @@
  */
 import { ipcMain } from 'electron';
 import { ipcSuccess, ipcError } from './index';
-import { parseArray, serializeJson } from '../../../shared/shared/utils/sqlite-json';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { parseArray, serializeJson } from '../../../shared/utils/sqlite-json';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
 

@@ -13,8 +13,8 @@ import { ipcSuccess, ipcError } from './index';
 import { existsSync } from 'fs';
 import { readFile } from 'fs/promises';
 import path from 'path';
-import { getStoragePaths } from '../../../shared/shared/utils/app-paths';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { getStoragePaths } from '../../../shared/utils/app-paths';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.storage;
 

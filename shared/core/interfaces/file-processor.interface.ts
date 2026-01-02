@@ -1,4 +1,4 @@
-import { DocumentGenerationResult, PdfConversionResult, ProgressCallback, DocumentData } from '@shared/shared/types';
+import { DocumentGenerationResult, PdfConversionResult, ProgressCallback, DocumentData } from '@shared/types';
 
 /**
  * DOCX Processor Interface

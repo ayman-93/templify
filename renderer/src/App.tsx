@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
-import { ThemeProvider } from '@/components/theme-provider';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import { Toaster } from '@/components/ui/sonner';
-import Header from '@/components/navigation/header';
+import Header from '@/components/navigation/Header';
 
 // Pages
 import Home from '@/pages/Home';

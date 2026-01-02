@@ -12,8 +12,8 @@
  */
 import { ipcMain } from 'electron';
 import { ipcSuccess, ipcError } from './index';
-import type { ChannelType, NotificationPayload } from '../../../shared/shared/types';
-import { loggers } from '../../../shared/shared/utils/logger';
+import type { ChannelType, NotificationPayload } from '../../../shared/types';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.notification;
 

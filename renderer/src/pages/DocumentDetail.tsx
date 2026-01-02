@@ -25,14 +25,14 @@ import {
   Download,
   AlertCircle,
 } from 'lucide-react';
-import { JobStatusBadge } from '@/components/documents/job-status-badge';
-import { DocumentList } from '@/components/generation/document-list';
+import { JobStatusBadge } from '@/components/documents/JobStatusBadge';
+import { DocumentList } from '@/components/generation/DocumentList';
 import { JobsAPI } from '@shared/lib/api/jobs.api';
 import { DocumentGenerationAPI } from '@shared/lib/api/document-generation.api';
-import type { JobListItem } from '@shared/shared/types';
+import type { JobListItem } from '@shared/types';
 import type { Document } from '@shared/lib/api/document-generation.api';
 import { useNotification } from '@/hooks/use-notification';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.ui;
 

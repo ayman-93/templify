@@ -1,7 +1,7 @@
 import { ITemplateRepository, TemplateEntity } from '@shared/core/interfaces/repository.interface';
 import { prisma } from '@shared/lib/prisma';
-import { DatabaseError } from '@shared/shared/errors/app-error';
-import { serializeArray, parseArray } from '@shared/shared/utils/sqlite-json';
+import { DatabaseError } from '@shared/errors/app-error';
+import { serializeArray, parseArray } from '@shared/utils/sqlite-json';
 import type { Prisma, Template } from '@prisma/client';
 
 // Helper type to represent Template with parsed placeholders (string[] instead of JSON string)

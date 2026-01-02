@@ -11,11 +11,26 @@ import { InProcessQueueAdapter, JobProcessor } from '@shared/infrastructure/queu
 import { ProcessDocumentGenerationUseCase } from '@shared/core/use-cases/process-generation/process-generation.use-case';
 import { StorageFactory } from '@shared/infrastructure/storage/storage-factory';
 import { DocxProcessorAdapter } from '@shared/infrastructure/file-processors/docx-processor.adapter';
-import { PdfProcessorAdapter } from '@shared/infrastructure/file-processors/pdf-processor.adapter';
+import { PdfProcessorAdapter, PdfProcessorConfig } from '@shared/infrastructure/file-processors/pdf-processor.adapter';
 import { JobRepository } from '@shared/infrastructure/repositories/job.repository';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.worker;
+
+// Converter config - will be set during initialization
+let converterConfig: PdfProcessorConfig = {};
+
+/**
+ * Set the converter configuration for PDF processing
+ * Should be called during app initialization with converter detection results
+ */
+export function setConverterConfig(config: PdfProcessorConfig): void {
+  converterConfig = config;
+  logger.info('Converter config set', {
+    preferredConverter: config.preferredConverter,
+    wordPath: config.wordPath ? 'detected' : 'not detected',
+  });
+}
 
 /**
  * Create the job processor function
@@ -23,14 +38,17 @@ const logger = loggers.worker;
  */
 function createJobProcessor(): JobProcessor {
   return async (job, updateProgress) => {
-    logger.info('Processing job', { jobId: job.id });
+    logger.info('Processing job', { jobId: job.id, converter: converterConfig.preferredConverter || 'auto' });
 
     try {
+      // Create PDF processor with converter config
+      const pdfProcessor = new PdfProcessorAdapter(converterConfig);
+
       // Create use case with dependencies
       const useCase = new ProcessDocumentGenerationUseCase(
         StorageFactory.create(),
         new DocxProcessorAdapter(),
-        new PdfProcessorAdapter(),
+        pdfProcessor,
         new JobRepository()
       );
 
@@ -64,7 +82,6 @@ export function initializeInProcessQueue(): InProcessQueueAdapter {
 
   // Create queue with processor
   const queue = QueueFactory.createQueue({
-    type: 'in-process',
     concurrency: 3,
     processor: createJobProcessor(),
   }) as InProcessQueueAdapter;
@@ -84,8 +101,24 @@ export function initializeInProcessQueue(): InProcessQueueAdapter {
     logger.info('Job completed', { jobId: job.id });
   });
 
-  events.on('job:failed', ({ job, error }) => {
-    logger.error('Job failed', { jobId: job.id, error });
+  events.on('job:failed', async ({ job, error }) => {
+    logger.error('Job failed after all retries', { jobId: job.id, error });
+
+    // Mark job as FAILED in database
+    try {
+      const jobRepository = new JobRepository();
+      const jobEntity = await jobRepository.findById(job.id);
+      if (jobEntity && !jobEntity.isFinished()) {
+        jobEntity.fail(error);
+        await jobRepository.save(jobEntity);
+        logger.info('Job marked as failed in database', { jobId: job.id });
+      }
+    } catch (err) {
+      logger.error('Failed to update job status in database', {
+        jobId: job.id,
+        error: err instanceof Error ? err.message : err,
+      });
+    }
   });
 
   events.on('job:retry', ({ job, delay }) => {

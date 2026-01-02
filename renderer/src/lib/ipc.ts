@@ -193,6 +193,17 @@ export const ipc = {
   },
 
   // ---------------------------------------------------------------------------
+  // System (2 methods)
+  // ---------------------------------------------------------------------------
+  system: {
+    /** Get active PDF converter info */
+    getConverterInfo: <T = unknown>() => unwrap<T>(getElectronAPI().system.getConverterInfo()),
+
+    /** Get all available PDF converters */
+    getAvailableConverters: <T = unknown>() => unwrap<T>(getElectronAPI().system.getAvailableConverters()),
+  },
+
+  // ---------------------------------------------------------------------------
   // Event Subscriptions (main → renderer)
   // ---------------------------------------------------------------------------
   events: {

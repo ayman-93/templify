@@ -4,9 +4,9 @@ import { FilePath } from '@shared/core/domain/value-objects/file-path.vo';
 import { Progress } from '@shared/core/domain/value-objects/progress.vo';
 import { JobId } from '@shared/core/domain/value-objects/job-id.vo';
 import { prisma } from '@shared/lib/prisma';
-import { DatabaseError } from '@shared/shared/errors/app-error';
-import { JobStatus, ExcelData } from '@shared/shared/types';
-import { serializeArray, parseArray } from '@shared/shared/utils/sqlite-json';
+import { DatabaseError } from '@shared/errors/app-error';
+import { JobStatus, ExcelData } from '@shared/types';
+import { serializeArray, parseArray } from '@shared/utils/sqlite-json';
 import type { GenerationJob } from '@prisma/client';
 
 /**

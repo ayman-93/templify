@@ -23,10 +23,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Loader2, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
-import { JobListTable } from '@/components/documents/job-list-table';
+import { JobListTable } from '@/components/documents/JobListTable';
 import { JobsAPI } from '@shared/lib/api/jobs.api';
-import type { JobListItem, JobStatus } from '@shared/shared/types';
-import { loggers } from '@shared/shared/utils/logger';
+import type { JobListItem, JobStatus } from '@shared/types';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.ui;
 

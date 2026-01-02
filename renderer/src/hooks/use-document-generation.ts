@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { DocumentGenerationAPI, type GenerateDocumentsRequest, type Document } from '@shared/lib/api/document-generation.api';
 import { useDocumentGenerationStore } from '@/store/document-generation.store';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.ui;
 

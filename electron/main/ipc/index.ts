@@ -12,7 +12,8 @@ import { registerJobHandlers } from './jobs.handler';
 import { registerStorageHandlers } from './storage.handler';
 import { registerDialogHandlers } from './dialogs.handler';
 import { registerNotificationHandlers } from './notifications.handler';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { registerSystemHandlers } from './system.handler';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
 
@@ -34,6 +35,7 @@ export function registerAllIpcHandlers(): void {
   // System handlers
   registerDialogHandlers();
   registerNotificationHandlers();
+  registerSystemHandlers();
 
   logger.info('All handlers registered successfully');
 }

@@ -5,7 +5,7 @@
 import dns from 'dns';
 import { EventEmitter } from 'events';
 import type { IConnectivityChecker } from '@shared/core/interfaces/notification.interface';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.notification;
 

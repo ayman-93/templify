@@ -14,12 +14,12 @@ import type {
   QueuedNotification,
   ProcessQueueResult,
   NotificationQueueStats,
-} from '@shared/shared/types';
-import { getConfig } from '@shared/shared/config';
+} from '@shared/types';
+import { getConfig } from '@shared/config';
 import { NotificationChannelFactory } from './notification-channel.factory';
 import { getNotificationQueueRepository } from '@shared/infrastructure/repositories/notification-queue.repository';
 import { getConnectivityChecker } from '@shared/infrastructure/network/connectivity-checker';
-import { loggers } from '@shared/shared/utils/logger';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.notification;
 

@@ -8,7 +8,7 @@ import type {
   ITemplateRepository,
   IMappingRepository,
 } from "@shared/core/interfaces/repository.interface";
-import { NotFoundError, ValidationError } from "@shared/shared/errors/app-error";
+import { NotFoundError, ValidationError } from "@shared/errors/app-error";
 
 // ============================================================================
 // Mock fs module for Vitest ESM compatibility

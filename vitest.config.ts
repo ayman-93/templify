@@ -15,8 +15,8 @@ export default defineConfig({
       include: ["renderer/**/*.{ts,tsx}", "shared/**/*.{ts,tsx}"],
       exclude: [
         "node_modules",
-        ".next",
         "dist",
+        "dist-renderer",
         "electron/dist",
         "**/*.d.ts",
         "**/types/**",

@@ -6,9 +6,9 @@ import {
   JobQueueStatus,
   QueueStats,
 } from '@shared/core/interfaces/job-queue.interface';
-import { GenerationJobData, JobReturnValue } from '@shared/shared/types';
-import { QueueError } from '@shared/shared/errors/app-error';
-import { loggers } from '@shared/shared/utils/logger';
+import { GenerationJobData, JobReturnValue } from '@shared/types';
+import { QueueError } from '@shared/errors/app-error';
+import { loggers } from '@shared/utils/logger';
 
 const logger = loggers.queue;
 

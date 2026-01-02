@@ -1,4 +1,4 @@
-import { GenerationJobData, JobReturnValue } from '@shared/shared/types';
+import { GenerationJobData, JobReturnValue } from '@shared/types';
 
 /**
  * Job Queue Interface

@@ -1,7 +1,7 @@
 import { IMappingRepository, MappingEntity } from '@shared/core/interfaces/repository.interface';
 import { prisma } from '@shared/lib/prisma';
-import { DatabaseError } from '@shared/shared/errors/app-error';
-import { serializeJson, parseJson } from '@shared/shared/utils/sqlite-json';
+import { DatabaseError } from '@shared/errors/app-error';
+import { serializeJson, parseJson } from '@shared/utils/sqlite-json';
 import type { Mapping } from '@prisma/client';
 
 /**

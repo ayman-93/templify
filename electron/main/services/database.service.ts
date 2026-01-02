@@ -6,8 +6,9 @@ import { app } from 'electron';
 import path from 'path';
 import { existsSync, mkdirSync } from 'fs';
 import { PrismaClient } from '@prisma/client';
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
 import { setPrismaClient } from '../../../shared/lib/prisma';
-import { loggers } from '../../../shared/shared/utils/logger';
+import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.db;
 
@@ -202,25 +203,18 @@ function getDatabasePath(): string {
 
 /**
  * Initialize database connection
- * Sets up SQLite database in the app's user data directory
+ * Sets up SQLite database in the app's user data directory using Prisma 7 driver adapter
  */
 export async function initializeDatabase(): Promise<void> {
   const dbPath = getDatabasePath();
-  const dbUrl = `file:${dbPath}`;
-
-  // Set DATABASE_URL for Prisma before any client is created
-  process.env.DATABASE_URL = dbUrl;
 
   logger.info('Initializing SQLite database', { path: dbPath });
 
-  // Create Prisma client with the configured database URL
-  prismaClient = new PrismaClient({
-    datasources: {
-      db: {
-        url: dbUrl,
-      },
-    },
-  });
+  // Create Prisma adapter for better-sqlite3 (Prisma 7+)
+  const adapter = new PrismaBetterSqlite3({ url: dbPath });
+
+  // Create Prisma client with driver adapter
+  prismaClient = new PrismaClient({ adapter });
 
   // Set the shared singleton so repositories can access it
   setPrismaClient(prismaClient);

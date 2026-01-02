@@ -4,7 +4,7 @@ import {
   ExcelUploadCard,
   MappingSelector,
 } from "@/components/home";
-import { DocumentGenerator } from "@/components/generation/document-generator";
+import { DocumentGenerator } from "@/components/generation/DocumentGenerator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { FileText, Table2, ArrowRight } from "lucide-react";

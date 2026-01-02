@@ -1,5 +1,5 @@
 import { IExcelParser, ExcelParseResult } from '@shared/core/interfaces/file-processor.interface';
-import { FileProcessingError } from '@shared/shared/errors/app-error';
+import { FileProcessingError } from '@shared/errors/app-error';
 import * as excelLib from '@shared/lib/excel-parser';
 
 /**

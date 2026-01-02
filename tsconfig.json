@@ -13,17 +13,12 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "paths": {
       "@/*": ["./renderer/*"],
       "@renderer/*": ["./renderer/*"],
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["next-env.d.ts", "renderer/**/*.ts", "renderer/**/*.tsx", "shared/**/*.ts", "shared/**/*.tsx", "electron/**/*.ts", ".next/types/**/*.ts"],
+  "include": ["renderer/**/*.ts", "renderer/**/*.tsx", "shared/**/*.ts", "shared/**/*.tsx", "electron/**/*.ts"],
   "exclude": ["node_modules"]
 }

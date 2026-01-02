@@ -1,4 +1,4 @@
-import { UploadResult, DownloadResult, DeleteResult, FileReference } from '@shared/shared/types';
+import { UploadResult, DownloadResult, DeleteResult, FileReference } from '@shared/types';
 
 /**
  * Storage Provider Interface

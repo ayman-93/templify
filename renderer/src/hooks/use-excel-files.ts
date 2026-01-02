@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNotification } from "@/hooks/use-notification";
 import { ipc } from "@/lib/ipc";
-import { loggers } from "@shared/shared/utils/logger";
-import type { ExcelRow } from "@shared/shared/types";
+import { loggers } from "@shared/utils/logger";
+import type { ExcelRow } from "@shared/types";
 
 // ============================================================================
 // Types

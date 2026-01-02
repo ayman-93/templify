@@ -4,7 +4,7 @@
  */
 import { existsSync, statSync, readdirSync, unlinkSync, rmSync } from 'fs';
 import path from 'path';
-import { getStoragePaths, StoragePaths } from '@shared/shared/utils/app-paths';
+import { getStoragePaths, StoragePaths } from '@shared/utils/app-paths';
 import {
   CleanupPolicy,
   CleanupResult,

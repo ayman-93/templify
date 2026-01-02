@@ -7,7 +7,7 @@ import type { IStorageProvider } from "@shared/core/interfaces/storage-provider.
 import type { IDocxProcessor, IPdfProcessor, IExcelParser } from "@shared/core/interfaces/file-processor.interface";
 import type { IJobRepository, ITemplateRepository, IMappingRepository } from "@shared/core/interfaces/repository.interface";
 import type { IJobQueue } from "@shared/core/interfaces/job-queue.interface";
-import type { GenerationJobData } from "@shared/shared/types";
+import type { GenerationJobData } from "@shared/types";
 import { GenerationJobEntity } from "@shared/core/domain/entities/generation-job.entity";
 
 // ============================================================================
@@ -197,7 +197,7 @@ describe("Offline Document Generation", () => {
   describe("Storage Configuration", () => {
     it("should return LocalStorageAdapter by default", () => {
       // Mock config to return local storage type
-      vi.mock("@shared/shared/config", () => ({
+      vi.mock("@shared/config", () => ({
         getConfig: () => ({
           storage: {
             type: "local",

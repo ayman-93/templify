@@ -12,7 +12,7 @@ import { createApplicationMenu } from './menu';
 import { registerAllIpcHandlers } from './ipc';
 import { initializeDatabase, closeDatabase } from './services/database.service';
 import { QueueFactory } from '../../shared/infrastructure/queue/queue-factory';
-import { loggers } from '../../shared/shared/utils/logger';
+import { loggers } from '../../shared/utils/logger';
 
 const logger = loggers.ipc;
 

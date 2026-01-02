@@ -1,4 +1,4 @@
-import { FileUpload } from "@/components/upload/file-upload";
+import { FileUpload } from "@/components/upload/FileUpload";
 import { HeaderRowSelector } from "./HeaderRowSelector";
 import {
   Card,
@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Database, Upload, Loader2 } from "lucide-react";
-import type { ExcelFileData } from "@shared/shared/types";
+import type { ExcelFileData } from "@shared/types";
 import type { ExcelDataState, ExcelPreviewState } from "@/hooks/use-home-page-state";
 
 interface ExcelUploadCardProps {

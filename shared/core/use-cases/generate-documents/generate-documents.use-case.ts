@@ -1,13 +1,13 @@
-import { GenerateDocumentRequest } from '@shared/shared/validators/generate-document.schema';
+import { GenerateDocumentRequest } from '@shared/validators/generate-document.schema';
 import { GenerationJobEntity } from '@shared/core/domain/entities/generation-job.entity';
 import { FilePath } from '@shared/core/domain/value-objects/file-path.vo';
 import { IStorageProvider } from '@shared/core/interfaces/storage-provider.interface';
 import { IJobQueue } from '@shared/core/interfaces/job-queue.interface';
 import { IExcelParser } from '@shared/core/interfaces/file-processor.interface';
 import { IJobRepository, ITemplateRepository, IMappingRepository } from '@shared/core/interfaces/repository.interface';
-import { NotFoundError, ValidationError } from '@shared/shared/errors/app-error';
-import { ExcelData, ExcelRow } from '@shared/shared/types';
-import { loggers } from '@shared/shared/utils/logger';
+import { NotFoundError, ValidationError } from '@shared/errors/app-error';
+import { ExcelData, ExcelRow } from '@shared/types';
+import { loggers } from '@shared/utils/logger';
 import path from 'path';
 
 const logger = loggers.generation;

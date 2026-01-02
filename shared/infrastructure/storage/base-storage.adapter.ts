@@ -1,6 +1,6 @@
 import { IStorageProvider } from '@shared/core/interfaces/storage-provider.interface';
-import { UploadResult, DownloadResult, DeleteResult, FileReference } from '@shared/shared/types';
-import { StorageError } from '@shared/shared/errors/app-error';
+import { UploadResult, DownloadResult, DeleteResult, FileReference } from '@shared/types';
+import { StorageError } from '@shared/errors/app-error';
 
 /**
  * Base Storage Adapter

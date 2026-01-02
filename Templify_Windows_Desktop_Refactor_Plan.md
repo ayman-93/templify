@@ -2289,6 +2289,78 @@ Commands updated:
 
 ---
 
+## Phase 9: Cleanup - Remove Legacy & Dead Code
+
+**Phase Status:** ✅ Complete
+
+### 9.1 Build Artifacts & Broken Symlinks
+
+| Status | Task | Action |
+|--------|------|--------|
+| ✅ | Delete `.next/` directory | Removed ~135MB build artifacts |
+| ✅ | Delete broken symlink | Removed `app -> renderer/app` |
+| ✅ | Clean dist-renderer | Removed stale build directory |
+
+### 9.2 Unused Dependencies Removed
+
+| Status | Package | Reason |
+|--------|---------|--------|
+| ✅ | `bullmq` | Replaced by p-queue (in-process) |
+| ✅ | `redis` | No longer needed (SQLite) |
+| ✅ | `ioredis` | No longer needed (SQLite) |
+| ✅ | `@aws-sdk/client-s3` | Local storage only |
+| ✅ | `@aws-sdk/s3-request-presigner` | Local storage only |
+| ✅ | `next` | Replaced by Vite |
+| 🟨 | `next-themes` | KEPT - actively used for theme toggle |
+
+**Note:** Removed 69 transitive dependencies, ~100MB from node_modules
+
+### 9.3 Dead Code Files Deleted
+
+| Status | File | Reason |
+|--------|------|--------|
+| ✅ | `shared/infrastructure/queue/bullmq-queue.adapter.ts` | Replaced by in-process queue |
+| ✅ | `shared/infrastructure/storage/adapters/s3-storage.adapter.ts` | Local storage only |
+| ✅ | `shared/workers/document-generation-worker.ts` | Replaced by in-process worker |
+| ✅ | `shared/lib/queue.ts` | Old BullMQ setup |
+
+### 9.4 Config & Environment Cleanup
+
+| Status | File | Changes |
+|--------|------|---------|
+| ✅ | `shared/shared/config/index.ts` | Removed database.url, redis, S3 config schemas |
+| ✅ | `shared/infrastructure/storage/storage-factory.ts` | Removed S3 adapter import and case |
+| ✅ | `shared/infrastructure/queue/queue-factory.ts` | Removed BullMQ type and case |
+| ✅ | `.env.example` | Simplified for Electron desktop (removed Redis, S3, PostgreSQL) |
+| ✅ | `.env.docker` | DELETED - obsolete for desktop app |
+| ✅ | `eslint.config.mjs` | Updated from Next.js to Vite/React config |
+
+### 9.5 Documentation Updated
+
+| Status | File | Changes |
+|--------|------|---------|
+| ✅ | `BUILD.md` | Removed S3StorageAdapter reference |
+
+### Notes / Changes
+```
+[2025-12-19] Phase 9 COMPLETED - Legacy Code Cleanup
+
+Summary:
+- Removed 69 packages (6 direct + 63 transitive)
+- Deleted ~135MB build artifacts (.next/, dist-renderer/)
+- Removed broken symlink (app -> renderer/app)
+- Deleted 4 dead code files (~500 lines)
+- Simplified config (removed Redis, S3, PostgreSQL references)
+- Updated ESLint from Next.js to Vite/React
+
+Verification:
+- npm run electron:compile → Passes ✅
+- npm run lint → 0 errors, 2 warnings ✅
+- npm run test:run → 82 tests passing ✅
+```
+
+---
+
 ## Implementation Timeline
 
 | Week | Phase | Focus | Status |
@@ -2298,6 +2370,7 @@ Commands updated:
 | Week 3 | Phase 3-4 | SQLite migration, in-process queue | ✅ |
 | Week 4 | Phase 5-7 | Local storage, notifications, build | ✅ |
 | Week 4 | Phase 8 | Next.js to Vite migration (99% bundle reduction) | ✅ |
+| Week 5 | Phase 9 | Cleanup: Remove legacy/dead code | ✅ |
 
 ---
 
@@ -2331,7 +2404,7 @@ Commands updated:
 | ✅ | Email notifications work via nodemailer |
 | ✅ | SMS/WhatsApp queue persists across app restarts |
 | ⬜ | Auto-updater functional |
-| ⬜ | All tests pass (unit + integration) |
+| ✅ | All tests pass (unit + integration) | 82 tests passing |
 
 ---
 
@@ -2410,6 +2483,13 @@ Commands updated:
 | `next.config.ts` | 8.9 | Not needed with Vite | ✅ DELETED |
 | `next-env.d.ts` | 8.9 | Not needed with Vite | ✅ DELETED |
 | `shared/shared/errors/api-error-handler.ts` | 8.4 | Unused Next.js API handler | ✅ DELETED |
+| `shared/infrastructure/queue/bullmq-queue.adapter.ts` | 9.3 | Replaced by in-process queue | ✅ DELETED |
+| `shared/infrastructure/storage/adapters/s3-storage.adapter.ts` | 9.3 | Local storage only | ✅ DELETED |
+| `shared/workers/document-generation-worker.ts` | 9.3 | Replaced by in-process worker | ✅ DELETED |
+| `shared/lib/queue.ts` | 9.3 | Old BullMQ setup | ✅ DELETED |
+| `.env.docker` | 9.4 | Obsolete for desktop | ✅ DELETED |
+| `.next/` | 9.1 | Build artifacts (~135MB) | ✅ DELETED |
+| `dist-renderer/` | 9.1 | Stale build directory | ✅ DELETED |
 
 ---
 
