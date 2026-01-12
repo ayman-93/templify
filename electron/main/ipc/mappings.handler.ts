@@ -11,7 +11,7 @@
  */
 import { ipcMain } from 'electron';
 import { ipcSuccess, ipcError } from './index';
-import { parseArray, serializeJson } from '../../../shared/utils/sqlite-json';
+import { parseArray, parseJson, serializeJson } from '../../../shared/utils/sqlite-json';
 import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
@@ -21,12 +21,16 @@ interface CreateMappingData {
   name: string;
   templateId: string;
   mappingConfig: Record<string, string>;
+  emailColumn?: string;   // Excel column for email addresses
+  phoneColumn?: string;   // Excel column for phone numbers
 }
 
 interface UpdateMappingData {
   name?: string;
   mappingConfig?: Record<string, string>;
   excelFilePath?: string;
+  emailColumn?: string | null;   // null to clear
+  phoneColumn?: string | null;   // null to clear
 }
 
 /**
@@ -59,7 +63,17 @@ export function registerMappingHandlers(): void {
         },
       });
 
-      return ipcSuccess({ mappings });
+      // Parse JSON fields from SQLite strings
+      const parsedMappings = mappings.map((m) => ({
+        ...m,
+        mappingConfig: parseJson<Record<string, string>>(m.mappingConfig as string, {}),
+        template: {
+          ...m.template,
+          placeholders: parseArray(m.template.placeholders as string),
+        },
+      }));
+
+      return ipcSuccess({ mappings: parsedMappings });
     } catch (error) {
       return ipcError(error);
     }
@@ -95,7 +109,17 @@ export function registerMappingHandlers(): void {
         return ipcError(new Error('Mapping not found'));
       }
 
-      return ipcSuccess({ mapping });
+      // Parse JSON fields from SQLite strings
+      const parsedMapping = {
+        ...mapping,
+        mappingConfig: parseJson<Record<string, string>>(mapping.mappingConfig as string, {}),
+        template: {
+          ...mapping.template,
+          placeholders: parseArray(mapping.template.placeholders as string),
+        },
+      };
+
+      return ipcSuccess({ mapping: parsedMapping });
     } catch (error) {
       return ipcError(error);
     }
@@ -107,7 +131,7 @@ export function registerMappingHandlers(): void {
    */
   ipcMain.handle('mappings:create', async (_event, data: CreateMappingData) => {
     try {
-      const { name, templateId, mappingConfig } = data;
+      const { name, templateId, mappingConfig, emailColumn, phoneColumn } = data;
 
       // Validate inputs
       if (!name || typeof name !== 'string' || name.trim().length === 0) {
@@ -153,6 +177,8 @@ export function registerMappingHandlers(): void {
           name: name.trim(),
           templateId,
           mappingConfig: serializeJson(mappingConfig),
+          emailColumn: emailColumn || null,
+          phoneColumn: phoneColumn || null,
         },
         include: {
           template: {
@@ -192,6 +218,8 @@ export function registerMappingHandlers(): void {
           ...(data.name && { name: data.name.trim() }),
           ...(data.mappingConfig && { mappingConfig: serializeJson(data.mappingConfig) }),
           ...(data.excelFilePath !== undefined && { excelFilePath: data.excelFilePath }),
+          ...(data.emailColumn !== undefined && { emailColumn: data.emailColumn }),
+          ...(data.phoneColumn !== undefined && { phoneColumn: data.phoneColumn }),
         },
         include: {
           template: {

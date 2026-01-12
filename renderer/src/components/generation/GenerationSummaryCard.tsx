@@ -13,6 +13,7 @@
 
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { FileText, Table2, FileType, AlertTriangle } from 'lucide-react';
@@ -43,13 +44,15 @@ export function GenerationSummaryCard({
   mapping,
   converterInfo,
 }: GenerationSummaryCardProps) {
+  const { t } = useTranslation();
+
   // Get converter display info
   const getConverterDisplay = () => {
     if (!converterInfo) {
-      return { name: 'Detecting...', variant: 'secondary' as const, icon: FileType };
+      return { name: t('generation.detecting'), variant: 'secondary' as const, icon: FileType };
     }
     if (!converterInfo.available) {
-      return { name: 'No converter available', variant: 'destructive' as const, icon: AlertTriangle };
+      return { name: t('generation.noConverter'), variant: 'destructive' as const, icon: AlertTriangle };
     }
     return { name: converterInfo.name, variant: 'default' as const, icon: FileType };
   };
@@ -59,15 +62,15 @@ export function GenerationSummaryCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Generation Summary</CardTitle>
-        <CardDescription>Review your configuration before generating documents</CardDescription>
+        <CardTitle>{t('generation.summary')}</CardTitle>
+        <CardDescription>{t('generation.reviewConfig')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* PDF Converter Info */}
         <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
           <div className="flex items-center space-x-2">
             <converterDisplay.icon className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">PDF Converter</span>
+            <span className="text-sm font-medium">{t('generation.pdfConverter')}</span>
           </div>
           <Badge variant={converterDisplay.variant}>
             {converterDisplay.name}
@@ -79,7 +82,7 @@ export function GenerationSummaryCard({
           <div className="space-y-2">
             <div className="flex items-center space-x-2">
               <FileText className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Template</span>
+              <span className="text-sm font-medium">{t('generation.template')}</span>
             </div>
             <p className="text-sm text-muted-foreground">{templateName}</p>
           </div>
@@ -88,27 +91,27 @@ export function GenerationSummaryCard({
           <div className="space-y-2">
             <div className="flex items-center space-x-2">
               <Table2 className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">Mapping</span>
+              <span className="text-sm font-medium">{t('generation.mapping')}</span>
             </div>
             <p className="text-sm text-muted-foreground">{mappingName}</p>
           </div>
 
           {/* Total Rows */}
           <div className="space-y-2">
-            <span className="text-sm font-medium">Total Rows</span>
+            <span className="text-sm font-medium">{t('generation.totalRows')}</span>
             <p className="text-2xl font-bold text-primary">{excelRowCount}</p>
           </div>
 
           {/* Documents to Generate */}
           <div className="space-y-2">
-            <span className="text-sm font-medium">Documents to Generate</span>
+            <span className="text-sm font-medium">{t('generation.documentsToGenerate')}</span>
             <p className="text-2xl font-bold text-primary">{excelRowCount}</p>
           </div>
         </div>
 
         {/* Placeholder Mappings */}
         <div className="border-t pt-4">
-          <p className="text-sm font-medium mb-2">Placeholder Mappings</p>
+          <p className="text-sm font-medium mb-2">{t('generation.placeholderMappings')}</p>
           <div className="grid grid-cols-2 gap-2">
             {placeholders.map((placeholder) => (
               <div

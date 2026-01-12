@@ -51,11 +51,13 @@ export interface IPdfProcessor {
    * @param inputPaths - Array of DOCX file paths
    * @param deleteOriginal - Whether to delete DOCX after conversion
    * @param onProgress - Optional progress callback
+   * @param shouldContinue - Optional callback to check if processing should continue (for pause/cancel)
    */
   convertMultiple(
     inputPaths: string[],
     deleteOriginal?: boolean,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldContinue?: () => Promise<void>
   ): Promise<PdfConversionResult>;
 
   /**

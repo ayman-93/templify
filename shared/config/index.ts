@@ -36,16 +36,7 @@ const configSchema = z.object({
       }),
       from: z.string(),
     }).optional(),
-    sms: z.object({
-      provider: z.enum(['twilio', 'nexmo']).optional(),
-      apiKey: z.string(),
-      apiSecret: z.string().optional(),
-      from: z.string().optional(),
-    }).optional(),
-    whatsapp: z.object({
-      apiKey: z.string(),
-      phoneNumberId: z.string().optional(),
-    }).optional(),
+    // Note: SMS not implemented, WhatsApp uses Baileys (QR auth) instead of Twilio
     retryPolicy: z.object({
       maxRetries: z.number().int().positive().default(3),
       backoffMs: z.number().int().positive().default(5000),
@@ -82,16 +73,7 @@ function loadConfig(): Config {
         },
         from: process.env.SMTP_FROM || '',
       } : undefined,
-      sms: process.env.TWILIO_ACCOUNT_SID ? {
-        provider: 'twilio' as const,
-        apiKey: process.env.TWILIO_ACCOUNT_SID,
-        apiSecret: process.env.TWILIO_AUTH_TOKEN,
-        from: process.env.TWILIO_PHONE_NUMBER,
-      } : undefined,
-      whatsapp: process.env.TWILIO_WHATSAPP_NUMBER ? {
-        apiKey: process.env.TWILIO_ACCOUNT_SID || '',
-        phoneNumberId: process.env.TWILIO_WHATSAPP_NUMBER,
-      } : undefined,
+      // Note: SMS not implemented, WhatsApp uses Baileys (QR auth) instead of Twilio
       retryPolicy: {
         maxRetries: parseInt(process.env.NOTIFICATION_MAX_RETRIES || '3', 10),
         backoffMs: parseInt(process.env.NOTIFICATION_BACKOFF_MS || '5000', 10),
@@ -142,18 +124,4 @@ export function isProduction(): boolean {
  */
 export function isDevelopment(): boolean {
   return getConfig().app.nodeEnv === 'development';
-}
-
-/**
- * Check if running in test
- */
-export function isTest(): boolean {
-  return getConfig().app.nodeEnv === 'test';
-}
-
-/**
- * Reset config instance (useful for testing)
- */
-export function resetConfig(): void {
-  configInstance = null;
 }

@@ -51,6 +51,15 @@ export interface StoragePaths {
 let cachedPaths: StoragePaths | null = null;
 
 /**
+ * Custom paths configured by user (null = use defaults)
+ */
+let customPaths: {
+  templatesPath?: string | null;
+  excelPath?: string | null;
+  generatedPath?: string | null;
+} | null = null;
+
+/**
  * Check if running in Electron main process
  */
 function isElectronMain(): boolean {
@@ -112,8 +121,41 @@ export function getAppDataPath(): string {
 }
 
 /**
+ * Set custom storage paths from user configuration
+ * Pass null values to use defaults for specific categories
+ */
+export function setCustomPaths(paths: {
+  templatesPath?: string | null;
+  excelPath?: string | null;
+  generatedPath?: string | null;
+} | null): void {
+  customPaths = paths;
+  cachedPaths = null; // Clear cache to force recalculation
+}
+
+/**
+ * Clear the path cache (forces recalculation on next access)
+ */
+export function clearPathCache(): void {
+  cachedPaths = null;
+}
+
+/**
+ * Get default storage paths (without custom overrides)
+ */
+export function getDefaultPaths(): { templates: string; excel: string; generated: string } {
+  const base = getAppDataPath();
+  return {
+    templates: path.join(base, 'storage', 'templates'),
+    excel: path.join(base, 'storage', 'excel'),
+    generated: path.join(base, 'storage', 'generated'),
+  };
+}
+
+/**
  * Get all storage paths for the application
  * Paths are cached after first call for performance
+ * Custom paths (if set) override the default storage locations
  */
 export function getStoragePaths(): StoragePaths {
   if (cachedPaths) {
@@ -121,15 +163,20 @@ export function getStoragePaths(): StoragePaths {
   }
 
   const base = getAppDataPath();
+  const defaults = {
+    templates: path.join(base, 'storage', 'templates'),
+    excel: path.join(base, 'storage', 'excel'),
+    generated: path.join(base, 'storage', 'generated'),
+  };
 
   cachedPaths = {
     base,
     data: path.join(base, 'data'),
     database: path.join(base, 'data', 'templify.db'),
     storage: path.join(base, 'storage'),
-    templates: path.join(base, 'storage', 'templates'),
-    excel: path.join(base, 'storage', 'excel'),
-    generated: path.join(base, 'storage', 'generated'),
+    templates: customPaths?.templatesPath || defaults.templates,
+    excel: customPaths?.excelPath || defaults.excel,
+    generated: customPaths?.generatedPath || defaults.generated,
     temp: path.join(base, 'storage', 'temp'),
     logs: path.join(base, 'logs'),
     config: path.join(base, 'config'),
@@ -182,36 +229,4 @@ export function getDatabaseUrl(): string {
 export function getStoragePath(category: 'templates' | 'excel' | 'generated' | 'temp'): string {
   const paths = getStoragePaths();
   return paths[category];
-}
-
-/**
- * Create a unique subdirectory within a storage category
- */
-export function createStorageSubdir(
-  category: 'templates' | 'excel' | 'generated' | 'temp',
-  subdirName: string
-): string {
-  const categoryPath = getStoragePath(category);
-  const subdirPath = path.join(categoryPath, subdirName);
-
-  if (!existsSync(subdirPath)) {
-    mkdirSync(subdirPath, { recursive: true });
-  }
-
-  return subdirPath;
-}
-
-/**
- * Reset cached paths (useful for testing)
- */
-export function resetPathsCache(): void {
-  cachedPaths = null;
-}
-
-/**
- * Get upload directory path (for backwards compatibility)
- * Returns the storage base directory
- */
-export function getUploadDir(): string {
-  return getStoragePaths().storage;
 }

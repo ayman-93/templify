@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { ExcelPreviewState } from "@/hooks/use-home-page-state";
 
@@ -16,12 +17,14 @@ export function HeaderRowSelector({
   onConfirm,
   isUploading,
 }: HeaderRowSelectorProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="mt-4 p-4 bg-muted border-2 border-border rounded-lg">
       <div className="mb-3">
-        <p className="text-sm font-bold mb-1">Select Header Row</p>
+        <p className="text-sm font-bold mb-1">{t('excel.selectHeaderRow')}</p>
         <p className="text-xs text-muted-foreground">
-          Click on the row that contains your column names
+          {t('excel.clickHeaderRow')}
         </p>
       </div>
 
@@ -38,7 +41,7 @@ export function HeaderRowSelector({
                     : "hover:bg-muted"
                 }`}
               >
-                <td className="px-2 py-1.5 font-mono bg-muted sticky left-0">
+                <td className="px-2 py-1.5 font-mono bg-muted sticky start-0">
                   {row.rowNumber}
                 </td>
                 {row.cells.slice(0, 10).map((cell, idx: number) => (
@@ -59,7 +62,7 @@ export function HeaderRowSelector({
         disabled={isUploading}
         className="w-full mt-3 bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-semibold shadow-lg"
       >
-        {isUploading ? "Parsing..." : `Confirm Header Row ${selectedHeaderRow}`}
+        {isUploading ? t('common.loading') : `${t('excel.confirmHeaderRow')} ${selectedHeaderRow}`}
       </Button>
     </div>
   );

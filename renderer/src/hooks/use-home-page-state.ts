@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useNotification } from "@/hooks/use-notification";
 import { ipc, fileToIpcData } from "@/lib/ipc";
 import { loggers } from "@shared/utils/logger";
+import { useQuickApplyStore } from "@/store/quick-apply.store";
 import type {
   TemplateData,
   ExcelFileData,
@@ -40,7 +42,8 @@ export interface UseHomePageStateReturn {
   setTemplateDescription: (s: string) => void;
   excelName: string;
   setExcelName: (s: string) => void;
-  isUploading: boolean;
+  isUploadingTemplate: boolean;
+  isUploadingExcel: boolean;
 
   // Data states
   uploadedTemplate: TemplateData | null;
@@ -51,6 +54,10 @@ export interface UseHomePageStateReturn {
   setCurrentMapping: (m: Record<string, string>) => void;
   currentMappingId: string;
   setCurrentMappingId: (id: string) => void;
+  currentEmailColumn: string;
+  setCurrentEmailColumn: (col: string) => void;
+  currentPhoneColumn: string;
+  setCurrentPhoneColumn: (col: string) => void;
   currentTab: string;
   setCurrentTab: (t: string) => void;
 
@@ -119,6 +126,8 @@ interface TemplateUploadResponse {
 
 export function useHomePageState(): UseHomePageStateReturn {
   const { success, error } = useNotification();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const quickApplyStore = useQuickApplyStore();
 
   // Upload states
   const [templateFile, setTemplateFile] = useState<File | null>(null);
@@ -126,13 +135,16 @@ export function useHomePageState(): UseHomePageStateReturn {
   const [templateName, setTemplateName] = useState("");
   const [templateDescription, setTemplateDescription] = useState("");
   const [excelName, setExcelName] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingTemplate, setIsUploadingTemplate] = useState(false);
+  const [isUploadingExcel, setIsUploadingExcel] = useState(false);
 
   // Data states
   const [uploadedTemplate, setUploadedTemplate] = useState<TemplateData | null>(null);
   const [excelData, setExcelData] = useState<ExcelDataState | null>(null);
   const [currentMapping, setCurrentMapping] = useState<Record<string, string>>({});
   const [currentMappingId, setCurrentMappingId] = useState<string>("");
+  const [currentEmailColumn, setCurrentEmailColumn] = useState<string>("");
+  const [currentPhoneColumn, setCurrentPhoneColumn] = useState<string>("");
   const [currentTab, setCurrentTab] = useState("upload");
 
   // Header row selection state
@@ -188,6 +200,67 @@ export function useHomePageState(): UseHomePageStateReturn {
     }
   }, [uploadedTemplate, availableMappings]);
 
+  // Handle quick-apply mode from URL params
+  useEffect(() => {
+    const isQuickApply = searchParams.get("quickApply") === "true";
+    const step = searchParams.get("step");
+
+    if (isQuickApply) {
+      const { selectedTemplate, selectedMapping, selectedExcel, clearAll } = quickApplyStore;
+
+      if (selectedTemplate && selectedMapping && selectedExcel) {
+        // Load template - find full data from available templates or use store data
+        const fullTemplate = availableTemplates.find((t) => t.id === selectedTemplate.id);
+        if (fullTemplate) {
+          setUploadedTemplate(fullTemplate);
+        } else {
+          // Use store data as fallback
+          setUploadedTemplate({
+            id: selectedTemplate.id,
+            name: selectedTemplate.name,
+            placeholders: selectedTemplate.placeholders,
+            description: selectedTemplate.description,
+            filePath: "",
+            originalName: "",
+            createdAt: "",
+          });
+        }
+
+        // Load mapping
+        setCurrentMapping(selectedMapping.mappingConfig);
+        setCurrentMappingId(selectedMapping.id);
+        setCurrentEmailColumn(selectedMapping.emailColumn || "");
+        setCurrentPhoneColumn(selectedMapping.phoneColumn || "");
+
+        // Load Excel data by ID
+        ipc.excel.get<ExcelGetResponse>(selectedExcel.id)
+          .then((data) => {
+            setExcelData({
+              id: selectedExcel.id,
+              filePath: data.filePath,
+              fileName: data.name || data.originalName || "",
+              columns: data.columns,
+              rows: data.rows,
+              rowCount: data.rowCount,
+              headerRowNumber: data.headerRowNumber || 1,
+            });
+          })
+          .catch((err) => {
+            loggers.excel.error("Failed to load Excel for quick-apply", { error: err });
+          });
+
+        // Navigate to generate tab
+        if (step === "generate") {
+          setCurrentTab("generate");
+        }
+
+        // Clear quick-apply store and URL params
+        clearAll();
+        setSearchParams({}, { replace: true });
+      }
+    }
+  }, [searchParams, quickApplyStore, availableTemplates, setSearchParams]);
+
   const handleTemplateSelect = useCallback(
     async (templateId: string) => {
       setSelectedTemplateId(templateId);
@@ -208,6 +281,9 @@ export function useHomePageState(): UseHomePageStateReturn {
       if (mapping) {
         setCurrentMapping(mapping.mappingConfig as Record<string, string>);
         setCurrentMappingId(mapping.id);
+        // Set communication fields from mapping
+        setCurrentEmailColumn((mapping as MappingData & { emailColumn?: string }).emailColumn || "");
+        setCurrentPhoneColumn((mapping as MappingData & { phoneColumn?: string }).phoneColumn || "");
 
         // Find full template data from available templates
         const fullTemplate = availableTemplates.find((t) => t.id === mapping.template.id);
@@ -222,7 +298,7 @@ export function useHomePageState(): UseHomePageStateReturn {
   const handleExcelSelect = useCallback(
     async (excelId: string) => {
       setSelectedExcelId(excelId);
-      setIsUploading(true);
+      setIsUploadingExcel(true);
 
       try {
         const data = await ipc.excel.get<ExcelGetResponse>(excelId);
@@ -240,7 +316,7 @@ export function useHomePageState(): UseHomePageStateReturn {
         loggers.excel.error("Excel selection error", { error: err instanceof Error ? err.message : err });
         error("Failed to load Excel file");
       } finally {
-        setIsUploading(false);
+        setIsUploadingExcel(false);
       }
     },
     [error]
@@ -249,7 +325,7 @@ export function useHomePageState(): UseHomePageStateReturn {
   const handleTemplateUpload = useCallback(async () => {
     if (!templateFile || !templateName) return;
 
-    setIsUploading(true);
+    setIsUploadingTemplate(true);
 
     try {
       // Convert file to IPC-compatible format
@@ -268,14 +344,14 @@ export function useHomePageState(): UseHomePageStateReturn {
       loggers.ui.error("Upload error", { error: err instanceof Error ? err.message : err });
       error(err instanceof Error ? err.message : "Failed to upload template");
     } finally {
-      setIsUploading(false);
+      setIsUploadingTemplate(false);
     }
   }, [templateFile, templateName, templateDescription, success, error]);
 
   const handleExcelUpload = useCallback(async () => {
     if (!excelFile) return;
 
-    setIsUploading(true);
+    setIsUploadingExcel(true);
 
     try {
       // Convert file to IPC-compatible format
@@ -294,14 +370,14 @@ export function useHomePageState(): UseHomePageStateReturn {
       loggers.excel.error("Parse error", { error: err instanceof Error ? err.message : err });
       error(err instanceof Error ? err.message : "Failed to parse Excel file");
     } finally {
-      setIsUploading(false);
+      setIsUploadingExcel(false);
     }
   }, [excelFile, error]);
 
   const handleConfirmHeaderRow = useCallback(async () => {
     if (!excelPreview || !excelFile) return;
 
-    setIsUploading(true);
+    setIsUploadingExcel(true);
 
     try {
       // Convert file to IPC-compatible format
@@ -330,7 +406,7 @@ export function useHomePageState(): UseHomePageStateReturn {
       loggers.excel.error("Parse error", { error: err instanceof Error ? err.message : err });
       error(err instanceof Error ? err.message : "Failed to parse Excel file");
     } finally {
-      setIsUploading(false);
+      setIsUploadingExcel(false);
     }
   }, [excelPreview, excelFile, selectedHeaderRow, excelName, fetchAvailableData, error]);
 
@@ -346,7 +422,8 @@ export function useHomePageState(): UseHomePageStateReturn {
     setTemplateDescription,
     excelName,
     setExcelName,
-    isUploading,
+    isUploadingTemplate,
+    isUploadingExcel,
 
     // Data states
     uploadedTemplate,
@@ -357,6 +434,10 @@ export function useHomePageState(): UseHomePageStateReturn {
     setCurrentMapping,
     currentMappingId,
     setCurrentMappingId,
+    currentEmailColumn,
+    setCurrentEmailColumn,
+    currentPhoneColumn,
+    setCurrentPhoneColumn,
     currentTab,
     setCurrentTab,
 

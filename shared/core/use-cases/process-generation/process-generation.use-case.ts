@@ -7,6 +7,7 @@ import { JobId } from '@shared/core/domain/value-objects/job-id.vo';
 import { FileProcessingError, StorageError } from '@shared/errors/app-error';
 import { serializeJson } from '@shared/utils/sqlite-json';
 import { loggers } from '@shared/utils/logger';
+import { getStoragePaths } from '@shared/utils/app-paths';
 import { existsSync } from 'fs';
 import path from 'path';
 import fs from 'fs';
@@ -53,8 +54,8 @@ export class ProcessDocumentGenerationUseCase {
       await this.jobRepository.save(job);
       await this.updateProgress(options?.onProgress, 5);
 
-      // 3. Create output directory
-      const outputDir = path.join(this.uploadDir, 'generated', jobData.jobId);
+      // 3. Create output directory (use custom path if configured)
+      const outputDir = path.join(getStoragePaths().generated, jobData.jobId);
       if (!existsSync(outputDir)) {
         const { mkdir } = await import('fs/promises');
         await mkdir(outputDir, { recursive: true });
@@ -91,13 +92,21 @@ export class ProcessDocumentGenerationUseCase {
       }
 
       // 7. Convert DOCX to PDF with progress (50% → 70%)
+      // Create shouldContinue that checks pause/cancel WITHOUT updating progress
+      const { QueueFactory } = await import('@shared/infrastructure/queue/queue-factory');
+      const queue = QueueFactory.getInProcessQueue();
+      const shouldContinue = queue
+        ? async () => { await queue.checkShouldContinue(jobData.jobId); }
+        : undefined;
+
       const conversionResult = await this.pdfProcessor.convertMultiple(
         generationResult.generatedFiles,
         true, // Delete DOCX originals
         async (current, total) => {
           const progress = Math.round(50 + (20 * current / total));
           await this.updateProgress(options?.onProgress, progress);
-        }
+        },
+        shouldContinue
       );
 
       // Merge conversion errors into generation errors
@@ -138,11 +147,17 @@ export class ProcessDocumentGenerationUseCase {
         await this.cleanupLocalFiles(outputDir, generatedPdfFiles, localTemplatePath);
       }
 
-      // 12. Mark job as completed
-      job.complete(uploadedUrls.length > 0 ? uploadedUrls : generatedPdfFiles);
+      // 12. Mark job as completed or failed based on outputs
+      const hasSuccessfulOutputs = generatedPdfFiles.length > 0;
 
-      if (generationResult.errors.length > 0) {
-        job.fail(JSON.stringify(generationResult.errors));
+      if (hasSuccessfulOutputs) {
+        // Job succeeded - some documents were generated
+        job.complete(uploadedUrls.length > 0 ? uploadedUrls : generatedPdfFiles);
+      } else {
+        // Job failed - no documents were generated
+        job.fail(generationResult.errors.length > 0
+          ? JSON.stringify(generationResult.errors)
+          : 'No documents were generated');
       }
 
       await this.jobRepository.save(job);

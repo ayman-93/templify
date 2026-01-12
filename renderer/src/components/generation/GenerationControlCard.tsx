@@ -12,6 +12,7 @@
 
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -36,6 +37,8 @@ export function GenerationControlCard({
   excelRowCount,
   onGenerate,
 }: GenerationControlCardProps) {
+  const { t } = useTranslation();
+
   // Get state from store
   const isGenerating = useDocumentGenerationStore(selectIsGenerating);
   const status = useDocumentGenerationStore((state) => state.status);
@@ -46,9 +49,9 @@ export function GenerationControlCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Generate Documents</CardTitle>
+        <CardTitle>{t('generation.title')}</CardTitle>
         <CardDescription>
-          Click the button below to start generating {excelRowCount} documents
+          {t('generation.description', { count: excelRowCount })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -57,12 +60,12 @@ export function GenerationControlCard({
           <div className="space-y-3">
             {/* Polling Status */}
             {usePolling && status === 'polling' && (
-              <div className="flex items-center space-x-2 text-sm text-primary">
+              <div className="flex items-center gap-2 text-sm text-primary">
                 <Clock className="h-4 w-4 animate-pulse" />
                 <span>
                   {progress === 0
-                    ? 'Job queued - waiting to process...'
-                    : `Processing documents... ${progress}% complete`}
+                    ? t('generation.jobQueued')
+                    : t('generation.processing', { progress })}
                 </span>
               </div>
             )}
@@ -70,7 +73,7 @@ export function GenerationControlCard({
             {/* Progress Bar */}
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">
-                {usePolling ? 'Processing in background...' : 'Generating documents...'}
+                {usePolling ? t('generation.processingBackground') : t('generation.generatingDocuments')}
               </span>
               <span className="font-medium">{progress}%</span>
             </div>
@@ -95,13 +98,13 @@ export function GenerationControlCard({
         >
           {isGenerating ? (
             <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Generating...
+              <Loader2 className="h-4 w-4 me-2 animate-spin" />
+              {t('generation.generating')}
             </>
           ) : (
             <>
-              <FileDown className="h-4 w-4 mr-2" />
-              Generate {excelRowCount} Documents
+              <FileDown className="h-4 w-4 me-2" />
+              {t('generation.generateButton', { count: excelRowCount })}
             </>
           )}
         </Button>

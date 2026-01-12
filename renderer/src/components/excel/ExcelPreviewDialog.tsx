@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -41,17 +42,19 @@ export function ExcelPreviewDialog({
   loading,
   formatFileSize,
 }: ExcelPreviewDialogProps) {
+  const { t } = useTranslation();
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold">
-            {previewData?.name || "Excel File Preview"}
+            {previewData?.name || t('excel.filePreview')}
           </DialogTitle>
           <DialogDescription>
             {previewData?.originalName && (
               <span className="text-sm text-muted-foreground">
-                Original filename: {previewData.originalName}
+                {t('excel.originalFilename', { name: previewData.originalName })}
               </span>
             )}
           </DialogDescription>
@@ -60,32 +63,32 @@ export function ExcelPreviewDialog({
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <p className="ml-3 text-muted-foreground">Loading Excel data...</p>
+            <p className="ms-3 text-muted-foreground">{t('excel.loadingExcelData')}</p>
           </div>
         ) : previewData ? (
           <div className="flex-1 overflow-hidden flex flex-col">
             {/* File Metadata */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4 p-4 bg-background rounded-lg">
               <div>
-                <p className="text-xs text-muted-foreground">Total Rows</p>
+                <p className="text-xs text-muted-foreground">{t('excel.totalRows')}</p>
                 <p className="text-lg font-semibold">
                   {previewData.totalRows.toLocaleString()}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Total Columns</p>
+                <p className="text-xs text-muted-foreground">{t('excel.totalColumns')}</p>
                 <p className="text-lg font-semibold">
                   {previewData.totalColumns}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Header Row</p>
+                <p className="text-xs text-muted-foreground">{t('excel.headerRow')}</p>
                 <p className="text-lg font-semibold">
                   {previewData.headerRowNumber}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">File Size</p>
+                <p className="text-xs text-muted-foreground">{t('excel.fileSize')}</p>
                 <p className="text-lg font-semibold">
                   {formatFileSize(previewData.fileSize)}
                 </p>
@@ -96,7 +99,7 @@ export function ExcelPreviewDialog({
             {previewData.sheetNames.length > 0 && (
               <div className="mb-4">
                 <p className="text-sm font-semibold text-foreground/90 mb-2">
-                  Sheets ({previewData.sheetNames.length}):
+                  {t('excel.sheets')} ({previewData.sheetNames.length}):
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {previewData.sheetNames.map((sheet, idx) => (
@@ -114,7 +117,7 @@ export function ExcelPreviewDialog({
             {/* Data Table */}
             <div className="flex-1 overflow-auto border rounded-lg">
               <Table>
-                <TableHeader className="sticky top-0 bg-muted z-10">
+                <TableHeader sticky>
                   <TableRow>
                     <TableHead className="font-bold text-foreground w-12 text-center">
                       #
@@ -153,8 +156,7 @@ export function ExcelPreviewDialog({
             {/* Footer Info */}
             <div className="mt-4 p-3 bg-accent border border-accent rounded-lg">
               <p className="text-sm text-foreground dark:text-foreground">
-                <strong>Preview:</strong> Showing {previewData.rows.length} of{" "}
-                {previewData.totalRows.toLocaleString()} rows
+                <strong>{t('common.preview')}:</strong> {t('excel.showingPreview', { shown: previewData.rows.length, total: previewData.totalRows.toLocaleString() })}
               </p>
             </div>
           </div>

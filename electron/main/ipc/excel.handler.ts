@@ -15,6 +15,7 @@ import { writeFile, mkdir, unlink, stat } from 'fs/promises';
 import { existsSync } from 'fs';
 import { serializeArray, parseArray } from '../../../shared/utils/sqlite-json';
 import { loggers } from '../../../shared/utils/logger';
+import { getStoragePaths } from '../../../shared/utils/app-paths';
 
 const logger = loggers.ipc;
 
@@ -128,8 +129,7 @@ export function registerExcelHandlers(): void {
         excelFile.filePath.startsWith('http://') ||
         excelFile.filePath.startsWith('https://')
       ) {
-        const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
-        const tempDir = path.join(UPLOAD_DIR, 'temp');
+        const tempDir = getStoragePaths().temp;
 
         if (!existsSync(tempDir)) {
           await mkdir(tempDir, { recursive: true });
@@ -216,9 +216,50 @@ export function registerExcelHandlers(): void {
       const { StorageFactory } = await import('../../../shared/infrastructure/storage/storage-factory');
       const { prisma } = await import('../../../shared/lib/prisma');
 
-      const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
-      const excelDir = path.join(UPLOAD_DIR, 'excel');
+      const paths = getStoragePaths();
+      const buffer = Buffer.from(fileBuffer);
 
+      // If getPreview is true, use temp file for preview only (don't persist)
+      if (getPreview) {
+        const tempDir = paths.temp;
+        if (!existsSync(tempDir)) {
+          await mkdir(tempDir, { recursive: true });
+        }
+
+        const tempFilePath = path.join(tempDir, `preview_${Date.now()}_${fileName}`);
+        await writeFile(tempFilePath, buffer);
+
+        try {
+          // Get sheet names
+          const sheetsResult = await getExcelSheets(tempFilePath);
+          if (!sheetsResult.success) {
+            await unlink(tempFilePath).catch(() => {});
+            return ipcError(new Error(`Failed to read sheets: ${sheetsResult.error}`));
+          }
+
+          const previewResult = await getExcelPreviewRows(tempFilePath, 20, sheetIndex);
+          if (!previewResult.success) {
+            await unlink(tempFilePath).catch(() => {});
+            return ipcError(new Error(`Failed to get preview: ${previewResult.error}`));
+          }
+
+          // Clean up temp file - don't persist for preview
+          await unlink(tempFilePath).catch(() => {});
+
+          return ipcSuccess({
+            fileName,
+            sheets: sheetsResult.sheets,
+            previewRows: previewResult.rows,
+            message: 'Excel preview retrieved successfully',
+          });
+        } catch (error) {
+          await unlink(tempFilePath).catch(() => {});
+          throw error;
+        }
+      }
+
+      // For actual parse: save to permanent location (use custom path if configured)
+      const excelDir = paths.excel;
       if (!existsSync(excelDir)) {
         await mkdir(excelDir, { recursive: true });
       }
@@ -230,7 +271,6 @@ export function registerExcelHandlers(): void {
       const filePath = path.join(excelDir, uniqueFileName);
 
       // Save file locally
-      const buffer = Buffer.from(fileBuffer);
       await writeFile(filePath, buffer);
 
       // Get sheet names
@@ -238,46 +278,6 @@ export function registerExcelHandlers(): void {
       if (!sheetsResult.success) {
         await unlink(filePath).catch(() => {});
         return ipcError(new Error(`Failed to read sheets: ${sheetsResult.error}`));
-      }
-
-      // If getPreview is true, return row preview for header selection
-      if (getPreview) {
-        const previewResult = await getExcelPreviewRows(filePath, 20, sheetIndex);
-
-        if (!previewResult.success) {
-          await unlink(filePath).catch(() => {});
-          return ipcError(new Error(`Failed to get preview: ${previewResult.error}`));
-        }
-
-        // Upload to storage
-        const storage = StorageFactory.create();
-        const storageType = storage.getType();
-        let finalExcelPath = filePath;
-
-        if (storageType === 's3') {
-          const isConnected = await storage.testConnection();
-          if (isConnected) {
-            const storageKey = `excel/${uniqueFileName}`;
-            const uploadResult = await storage.upload({
-              localPath: filePath,
-              storageKey,
-              contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            });
-
-            if (uploadResult.success) {
-              finalExcelPath = uploadResult.url!;
-              await unlink(filePath).catch(() => {});
-            }
-          }
-        }
-
-        return ipcSuccess({
-          filePath: finalExcelPath,
-          fileName,
-          sheets: sheetsResult.sheets,
-          previewRows: previewResult.rows,
-          message: 'Excel preview retrieved successfully',
-        });
       }
 
       // Parse Excel file with specified header row

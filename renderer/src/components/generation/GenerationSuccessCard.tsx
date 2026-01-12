@@ -12,6 +12,8 @@
 
 'use client';
 
+import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -21,9 +23,13 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  Mail,
+  MessageCircle,
 } from 'lucide-react';
 import { useDocumentGenerationStore, selectSuccessRate } from '@/store/document-generation.store';
 import { DocumentList } from './DocumentList';
+import { EmailSendDialog } from '@/components/email/EmailSendDialog';
+import { WhatsAppSendDialog } from '@/components/whatsapp/WhatsAppSendDialog';
 
 // ============================================================================
 // Types
@@ -32,6 +38,9 @@ import { DocumentList } from './DocumentList';
 export interface GenerationSuccessCardProps {
   onDownloadAll: () => void;
   onReset: () => void;
+  mapping: Record<string, string>;
+  emailColumn?: string;
+  phoneColumn?: string;
 }
 
 // ============================================================================
@@ -41,15 +50,29 @@ export interface GenerationSuccessCardProps {
 export function GenerationSuccessCard({
   onDownloadAll,
   onReset,
+  mapping,
+  emailColumn,
+  phoneColumn,
 }: GenerationSuccessCardProps) {
-  // Get state from store
-  const jobId = useDocumentGenerationStore((state) => state.jobId);
-  const generatedCount = useDocumentGenerationStore((state) => state.generatedCount);
-  const errors = useDocumentGenerationStore((state) => state.errors);
-  const documents = useDocumentGenerationStore((state) => state.documents);
-  const showDocuments = useDocumentGenerationStore((state) => state.showDocuments);
-  const toggleDocuments = useDocumentGenerationStore((state) => state.toggleDocuments);
+  // Get state from store using useShallow for optimal re-render performance
+  const { jobId, generatedCount, errors, documents, showDocuments, toggleDocuments } =
+    useDocumentGenerationStore(
+      useShallow((state) => ({
+        jobId: state.jobId,
+        generatedCount: state.generatedCount,
+        errors: state.errors,
+        documents: state.documents,
+        showDocuments: state.showDocuments,
+        toggleDocuments: state.toggleDocuments,
+      }))
+    );
   const successRate = useDocumentGenerationStore(selectSuccessRate);
+
+  // Email dialog state
+  const [showEmailDialog, setShowEmailDialog] = useState(false);
+
+  // WhatsApp dialog state
+  const [showWhatsAppDialog, setShowWhatsAppDialog] = useState(false);
 
   return (
     <Card className="border-accent bg-accent">
@@ -109,11 +132,33 @@ export function GenerationSuccessCard({
           </Alert>
         )}
 
-        {/* Download All Button */}
-        <Button onClick={onDownloadAll} className="w-full" size="lg">
-          <Download className="h-4 w-4 mr-2" />
-          Download All Documents (ZIP)
-        </Button>
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <Button onClick={onDownloadAll} className="flex-1" size="lg">
+            <Download className="h-4 w-4 mr-2" />
+            Download All (ZIP)
+          </Button>
+          <Button
+            onClick={() => setShowEmailDialog(true)}
+            variant="outline"
+            className="flex-1"
+            size="lg"
+          >
+            <Mail className="h-4 w-4 mr-2" />
+            Email Documents
+          </Button>
+          {phoneColumn && (
+            <Button
+              onClick={() => setShowWhatsAppDialog(true)}
+              variant="outline"
+              className="flex-1"
+              size="lg"
+            >
+              <MessageCircle className="h-4 w-4 mr-2" />
+              WhatsApp Documents
+            </Button>
+          )}
+        </div>
 
         {/* Individual Documents Section */}
         {documents.length > 0 && (
@@ -137,7 +182,12 @@ export function GenerationSuccessCard({
             </Button>
 
             {showDocuments && jobId && (
-              <DocumentList jobId={jobId} documents={documents} />
+              <DocumentList
+                jobId={jobId}
+                documents={documents}
+                mapping={mapping}
+                emailColumn={emailColumn}
+              />
             )}
           </div>
         )}
@@ -147,6 +197,32 @@ export function GenerationSuccessCard({
           Generate New Batch
         </Button>
       </CardContent>
+
+      {/* Email Send Dialog */}
+      {jobId && (
+        <EmailSendDialog
+          open={showEmailDialog}
+          onOpenChange={setShowEmailDialog}
+          jobId={jobId}
+          mapping={mapping}
+          documentCount={documents.length}
+          preselectedEmailColumn={emailColumn}
+          sampleRowData={documents[0]?.rowData}
+        />
+      )}
+
+      {/* WhatsApp Send Dialog */}
+      {jobId && (
+        <WhatsAppSendDialog
+          open={showWhatsAppDialog}
+          onOpenChange={setShowWhatsAppDialog}
+          jobId={jobId}
+          mapping={mapping}
+          documentCount={documents.length}
+          preselectedPhoneColumn={phoneColumn}
+          sampleRowData={documents[0]?.rowData}
+        />
+      )}
     </Card>
   );
 }

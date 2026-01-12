@@ -5,7 +5,18 @@ import * as TabsPrimitive from "@radix-ui/react-tabs"
 
 import { cn } from "@/lib/utils"
 
-const Tabs = TabsPrimitive.Root
+const Tabs = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
+>(({ dir, ...props }, ref) => {
+  // Get direction from document if not explicitly provided
+  const direction = dir ?? (typeof document !== 'undefined'
+    ? (document.documentElement.getAttribute('dir') as 'ltr' | 'rtl') || 'ltr'
+    : 'ltr');
+
+  return <TabsPrimitive.Root ref={ref} dir={direction} {...props} />;
+});
+Tabs.displayName = "Tabs"
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,

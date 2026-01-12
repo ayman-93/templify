@@ -1,6 +1,10 @@
 import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
 import fs from 'fs';
+import pLimit from 'p-limit';
+
+// Default concurrency for parallel document generation
+const DEFAULT_DOCX_CONCURRENCY = 6;
 
 export interface PlaceholderExtractionResult {
   placeholders: string[];
@@ -103,7 +107,7 @@ export async function generateDocument(
 }
 
 /**
- * Generate multiple documents from an array of data rows
+ * Generate multiple documents from an array of data rows with parallel processing
  */
 export async function generateDocuments(
   templatePath: string,
@@ -112,7 +116,8 @@ export async function generateDocuments(
   dataRows: Record<string, any>[],
   outputDir: string,
   fileNameTemplate: string = 'document_{{index}}.docx',
-  onProgress?: (current: number, total: number) => Promise<void>
+  onProgress?: (current: number, total: number) => Promise<void>,
+  concurrency: number = DEFAULT_DOCX_CONCURRENCY
 ): Promise<{
   success: boolean;
   generatedFiles: string[];
@@ -120,49 +125,71 @@ export async function generateDocuments(
 }> {
   const generatedFiles: string[] = [];
   const errors: Array<{ row: number; error: string }> = [];
+  let completedCount = 0;
 
   // Ensure output directory exists
   if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
   }
 
-  for (let i = 0; i < dataRows.length; i++) {
-    const data = dataRows[i];
+  // Pre-read template once for efficiency (all docs use same template)
+  const templateContent = fs.readFileSync(templatePath, 'binary');
 
-    // Generate filename
-    let fileName = fileNameTemplate;
-    fileName = fileName.replace('{{index}}', String(i + 1));
+  // Use p-limit for controlled parallel execution
+  const limit = pLimit(concurrency);
 
-    // Replace any placeholders in filename with data
-    Object.keys(data).forEach((key) => {
-      fileName = fileName.replace(
-        new RegExp(`\\{\\{${key}\\}\\}`, 'g'),
-        String(data[key] || '')
-      );
-    });
+  // Create all generation promises
+  const generationPromises = dataRows.map((data, i) =>
+    limit(async () => {
+      // Generate filename
+      let fileName = fileNameTemplate;
+      fileName = fileName.replace('{{index}}', String(i + 1));
 
-    const outputPath = `${outputDir}/${fileName}`;
-
-    const result = await generateDocument({
-      templatePath,
-      data,
-      outputPath,
-    });
-
-    if (result.success) {
-      generatedFiles.push(outputPath);
-    } else {
-      errors.push({
-        row: i + 1,
-        error: result.error || 'Unknown error',
+      // Replace any placeholders in filename with data
+      Object.keys(data).forEach((key) => {
+        fileName = fileName.replace(
+          new RegExp(`\\{\\{${key}\\}\\}`, 'g'),
+          String(data[key] || '')
+        );
       });
-    }
 
-    // Call progress callback after each document
-    if (onProgress) {
-      await onProgress(i + 1, dataRows.length);
-    }
-  }
+      const outputPath = `${outputDir}/${fileName}`;
+
+      try {
+        // Use cached template content
+        const zip = new PizZip(templateContent);
+        const doc = new Docxtemplater(zip, {
+          paragraphLoop: true,
+          linebreaks: true,
+          nullGetter: () => '',
+        });
+
+        doc.render(data);
+
+        const buffer = doc.getZip().generate({
+          type: 'nodebuffer',
+          compression: 'DEFLATE',
+        });
+
+        fs.writeFileSync(outputPath, buffer);
+        generatedFiles.push(outputPath);
+      } catch (error) {
+        errors.push({
+          row: i + 1,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+
+      // Update progress
+      completedCount++;
+      if (onProgress) {
+        await onProgress(completedCount, dataRows.length);
+      }
+    })
+  );
+
+  // Wait for all documents to complete
+  await Promise.allSettled(generationPromises);
 
   return {
     success: errors.length === 0,

@@ -40,7 +40,8 @@ export class PdfProcessorAdapter implements IPdfProcessor {
   async convertMultiple(
     inputPaths: string[],
     deleteOriginal: boolean = true,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldContinue?: () => Promise<void>
   ): Promise<PdfConversionResult> {
     try {
       // Delegate to existing library implementation with converter config
@@ -50,7 +51,9 @@ export class PdfProcessorAdapter implements IPdfProcessor {
         onProgress,
         true, // embedFonts
         this.config.preferredConverter,
-        this.config.wordPath
+        this.config.wordPath,
+        4, // concurrency (default)
+        shouldContinue
       );
 
       // Map converterUsed from pdfLib to shared ConverterType

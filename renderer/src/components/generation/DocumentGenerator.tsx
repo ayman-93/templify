@@ -25,6 +25,7 @@ import { GenerationSummaryCard } from './GenerationSummaryCard';
 import { GenerationControlCard } from './GenerationControlCard';
 import { GenerationSuccessCard } from './GenerationSuccessCard';
 import { ipc } from '@/lib/ipc';
+import { loggers } from '@shared/utils/logger';
 import type { ConverterInfo } from '@shared/types';
 
 // ============================================================================
@@ -41,6 +42,8 @@ export interface DocumentGeneratorProps {
   headerRowNumber: number;
   placeholders: string[];
   mapping: Record<string, string>;
+  emailColumn?: string;
+  phoneColumn?: string;
 }
 
 // ============================================================================
@@ -57,6 +60,8 @@ export function DocumentGenerator({
   headerRowNumber,
   placeholders,
   mapping,
+  emailColumn,
+  phoneColumn,
 }: DocumentGeneratorProps) {
   // Converter info state
   const [converterInfo, setConverterInfo] = useState<ConverterInfo | null>(null);
@@ -65,7 +70,7 @@ export function DocumentGenerator({
   useEffect(() => {
     ipc.system.getConverterInfo<ConverterInfo>()
       .then(setConverterInfo)
-      .catch(console.error);
+      .catch((err) => loggers.generation.error('Failed to get converter info', { error: err }));
   }, []);
 
   // Use custom hook for all business logic
@@ -106,6 +111,9 @@ export function DocumentGenerator({
         <GenerationSuccessCard
           onDownloadAll={downloadAll}
           onReset={reset}
+          mapping={mapping}
+          emailColumn={emailColumn}
+          phoneColumn={phoneColumn}
         />
       )}
     </div>

@@ -13,8 +13,10 @@ import { ipcMain } from 'electron';
 import { ipcSuccess, ipcError } from './index';
 import path from 'path';
 import os from 'os';
-import { writeFile, unlink } from 'fs/promises';
+import { existsSync } from 'fs';
+import { writeFile, unlink, mkdir, readFile, rm } from 'fs/promises';
 import { loggers } from '../../../shared/utils/logger';
+import { getStoragePaths } from '../../../shared/utils/app-paths';
 
 const logger = loggers.ipc;
 
@@ -219,6 +221,111 @@ export function registerTemplateHandlers(): void {
       return ipcSuccess({
         message: 'Template deleted successfully',
       });
+    } catch (error) {
+      return ipcError(error);
+    }
+  });
+
+  /**
+   * templates:previewTemplate - Preview template as PDF
+   * Converts DOCX to PDF on-the-fly for preview
+   */
+  ipcMain.handle('templates:previewTemplate', async (_event, id: string) => {
+    try {
+      if (!id) {
+        return ipcError(new Error('Template ID is required'));
+      }
+
+      // Dynamic imports
+      const { TemplateRepository } = await import('../../../shared/infrastructure/repositories/template.repository');
+      const { StorageFactory } = await import('../../../shared/infrastructure/storage/storage-factory');
+      const { PdfProcessorAdapter } = await import('../../../shared/infrastructure/file-processors/pdf-processor.adapter');
+      const { getActiveConverter } = await import('../services/converter.service');
+
+      // 1. Find template
+      const repository = new TemplateRepository();
+      const template = await repository.findById(id);
+      if (!template) {
+        return ipcError(new Error('Template not found'));
+      }
+
+      // 2. Check if converter is available
+      const converter = getActiveConverter();
+      if (!converter.available) {
+        return ipcError(new Error('No PDF converter available. Please install Microsoft Word or LibreOffice.'));
+      }
+
+      const storage = StorageFactory.create();
+      const storageType = storage.getType();
+      const tempDir = path.join(getStoragePaths().temp, `preview_${id}_${Date.now()}`);
+
+      let localDocxPath = template.filePath;
+      let needsCleanup = false;
+      let pdfPath: string | null = null;
+
+      try {
+        // 3. Download from S3 if needed
+        if (storageType === 's3' || template.filePath.startsWith('http')) {
+          if (!existsSync(tempDir)) {
+            await mkdir(tempDir, { recursive: true });
+          }
+
+          const docxFileName = path.basename(template.filePath.replace(/\?.*$/, ''));
+          localDocxPath = path.join(tempDir, docxFileName);
+
+          const downloadResult = await storage.download(template.filePath, localDocxPath);
+          if (!downloadResult.success || !existsSync(localDocxPath)) {
+            return ipcError(new Error('Failed to download template file'));
+          }
+          needsCleanup = true;
+        }
+
+        // Verify file exists
+        if (!existsSync(localDocxPath)) {
+          return ipcError(new Error('Template file not found'));
+        }
+
+        // 4. Convert DOCX to PDF
+        const pdfProcessor = new PdfProcessorAdapter({
+          preferredConverter: converter.type === 'word' ? 'word' : 'libreoffice',
+          wordPath: converter.type === 'word' ? converter.path : null,
+        });
+
+        // Create temp directory for PDF output if it doesn't exist
+        const pdfTempDir = needsCleanup ? tempDir : path.join(os.tmpdir(), `template_preview_${id}_${Date.now()}`);
+        if (!existsSync(pdfTempDir)) {
+          await mkdir(pdfTempDir, { recursive: true });
+        }
+
+        const pdfFileName = path.basename(localDocxPath).replace(/\.docx$/i, '.pdf');
+        pdfPath = path.join(pdfTempDir, pdfFileName);
+
+        const outputPath = await pdfProcessor.convert(localDocxPath, pdfPath, false);
+
+        // 5. Read PDF into buffer
+        const pdfBuffer = await readFile(outputPath);
+
+        // 6. Clean up temp files
+        await unlink(outputPath).catch(() => {});
+        if (needsCleanup && existsSync(tempDir)) {
+          await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+        } else if (!needsCleanup && pdfTempDir !== tempDir && existsSync(pdfTempDir)) {
+          await rm(pdfTempDir, { recursive: true, force: true }).catch(() => {});
+        }
+
+        return ipcSuccess({
+          buffer: pdfBuffer.buffer,
+          fileName: `${template.name}_preview.pdf`,
+          contentType: 'application/pdf',
+        });
+      } catch (conversionError) {
+        // Clean up on error
+        if (needsCleanup && existsSync(tempDir)) {
+          await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+        }
+        logger.error('Template preview conversion failed', { error: conversionError, templateId: id });
+        throw conversionError;
+      }
     } catch (error) {
       return ipcError(error);
     }

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FileUpload } from "@/components/upload/FileUpload";
 import { HeaderRowSelector } from "./HeaderRowSelector";
 import {
@@ -53,6 +54,7 @@ interface ExcelUploadCardProps {
   // Shared
   isUploading: boolean;
   isLoadingData: boolean;
+  onDeleteUploaded: () => void;
 }
 
 export function ExcelUploadCard({
@@ -75,18 +77,21 @@ export function ExcelUploadCard({
   excelData,
   isUploading,
   isLoadingData,
+  onDeleteUploaded,
 }: ExcelUploadCardProps) {
+  const { t } = useTranslation();
+
   return (
-    <Card className="border-2 border-border shadow-xl transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-500/20 hover:-translate-y-0.5">
+    <Card variant="enhanced" hoverColor="cyan">
       <CardHeader>
         <CardTitle className="text-2xl flex items-center gap-2">
           <span className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-sm font-bold">
             2
           </span>
-          Upload Data
+          {t('excel.title')}
         </CardTitle>
         <CardDescription className="text-base">
-          Upload your Excel file with the data to populate the template
+          {t('excel.description')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -102,8 +107,8 @@ export function ExcelUploadCard({
               onClearExcel();
             }}
           >
-            <Upload className="h-4 w-4 mr-2" />
-            Upload New
+            <Upload className="h-4 w-4 me-2" />
+            {t('common.uploadNew')}
           </Button>
           <Button
             type="button"
@@ -113,8 +118,8 @@ export function ExcelUploadCard({
             onClick={() => onModeChange("select")}
             disabled={availableExcelFiles.length === 0}
           >
-            <Database className="h-4 w-4 mr-2" />
-            Select Existing
+            <Database className="h-4 w-4 me-2" />
+            {t('common.selectExisting')}
           </Button>
         </div>
 
@@ -122,11 +127,11 @@ export function ExcelUploadCard({
           <>
             <div>
               <Label htmlFor="excel-name" className="font-semibold">
-                Excel Name
+                {t('excel.excelName')}
               </Label>
               <Input
                 id="excel-name"
-                placeholder="e.g., Students Data 2024 (optional)"
+                placeholder={t('excel.excelNamePlaceholder')}
                 value={excelName}
                 onChange={(e) => onExcelNameChange(e.target.value)}
                 className="mt-1"
@@ -139,45 +144,54 @@ export function ExcelUploadCard({
                   [".xlsx"],
                 "application/vnd.ms-excel": [".xls"],
               }}
-              label="Excel Data File"
-              description="Upload .xlsx or .xls file"
+              label={t('excel.excelDataFile')}
+              description={t('excel.uploadExcel')}
               onFileSelect={onFileSelect}
-              onFileRemove={() => onFileSelect(null)}
+              onFileRemove={() => {
+                if (excelData) {
+                  onDeleteUploaded();
+                } else {
+                  onFileSelect(null);
+                }
+              }}
               uploadedFile={excelFile}
               isUploading={isUploading}
             />
 
-            <Button
-              onClick={onUpload}
-              disabled={!excelFile || isUploading || showHeaderSelection}
-              className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold shadow-lg"
-            >
-              {isUploading ? "Loading Preview..." : "Parse Excel File"}
-            </Button>
+            {!excelData && (
+              <Button
+                onClick={onUpload}
+                disabled={!excelFile || isUploading || showHeaderSelection}
+                className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold shadow-lg"
+              >
+                {isUploading ? t('excel.loadingPreview') : t('excel.parseExcel')}
+              </Button>
+            )}
           </>
         ) : (
           <div>
             <Label htmlFor="excel-select" className="font-semibold">
-              Select Excel File
+              {t('excel.selectExcelFile')}
             </Label>
             <Select value={selectedExcelId} onValueChange={onExcelSelect}>
               <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Choose an Excel file..." />
+                <SelectValue placeholder={t('excel.chooseExcel')} />
               </SelectTrigger>
               <SelectContent>
                 {isLoadingData ? (
-                  <div className="flex items-center justify-center p-4">
+                  <div className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground">
                     <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{t('excel.loadingFiles')}</span>
                   </div>
                 ) : availableExcelFiles.length === 0 ? (
                   <div className="p-4 text-sm text-muted-foreground text-center">
-                    No Excel files available
+                    {t('excel.noExcelFiles')}
                   </div>
                 ) : (
                   availableExcelFiles.map((excel) => (
                     <SelectItem key={excel.id} value={excel.id}>
-                      {excel.name} ({excel.totalRows} rows, {excel.totalColumns}{" "}
-                      columns)
+                      {excel.name} ({excel.totalRows} {t('excel.rows')}, {excel.totalColumns}{" "}
+                      {t('excel.columns')})
                     </SelectItem>
                   ))
                 )}
@@ -199,12 +213,12 @@ export function ExcelUploadCard({
         {excelData && !showHeaderSelection && (
           <div className="mt-4 p-4 bg-accent border border-accent rounded-lg">
             <p className="text-sm font-medium text-accent-foreground dark:text-foreground mb-2">
-              Excel File Parsed Successfully!
+              {t('excel.excelParsedSuccess')}
             </p>
             <div className="text-xs text-muted-foreground space-y-1">
-              <p>Columns: {excelData.columns.length}</p>
-              <p>Rows: {excelData.rowCount}</p>
-              <p>Preview: {excelData.rows.length} rows shown</p>
+              <p>{t('excel.columns')}: {excelData.columns.length}</p>
+              <p>{t('excel.rows')}: {excelData.rowCount}</p>
+              <p>{t('excel.previewRows', { count: excelData.rows.length })}</p>
             </div>
             <div className="flex flex-wrap gap-1 mt-2">
               {excelData.columns.slice(0, 5).map((col: string) => (
@@ -214,7 +228,7 @@ export function ExcelUploadCard({
               ))}
               {excelData.columns.length > 5 && (
                 <Badge variant="outline">
-                  +{excelData.columns.length - 5} more
+                  {t('common.plusMore', { count: excelData.columns.length - 5 })}
                 </Badge>
               )}
             </div>

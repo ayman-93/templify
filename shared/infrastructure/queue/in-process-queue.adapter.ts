@@ -50,6 +50,10 @@ export class InProcessQueueAdapter implements IJobQueue {
   private processor: JobProcessor | null = null;
   private isPaused: boolean = false;
 
+  // Job-level control sets
+  private cancelledJobs: Set<string> = new Set();
+  private pausedJobs: Set<string> = new Set();
+
   constructor(options?: { concurrency?: number }) {
     this.queue = new PQueue({
       concurrency: options?.concurrency ?? 3,
@@ -137,6 +141,13 @@ export class InProcessQueueAdapter implements IJobQueue {
       return;
     }
 
+    // Check if job was cancelled before starting
+    if (this.isJobCancelled(jobId)) {
+      logger.info('Job was cancelled before processing started', { jobId });
+      this.clearCancelledJob(jobId);
+      return;
+    }
+
     if (!this.processor) {
       logger.warn('No processor set, skipping job', { jobId });
       return;
@@ -149,8 +160,26 @@ export class InProcessQueueAdapter implements IJobQueue {
     this.events.emit('job:active', job);
 
     try {
-      // Create progress updater
+      // Create progress updater with cancellation/pause checks
       const updateProgress = async (progress: number): Promise<void> => {
+        // Check for cancellation
+        if (this.isJobCancelled(jobId)) {
+          logger.info('Job cancelled during processing', { jobId, progress });
+          this.clearCancelledJob(jobId);
+          throw new Error('Job was cancelled');
+        }
+
+        // Wait while paused
+        while (this.isJobPaused(jobId)) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          // Check for cancellation while paused
+          if (this.isJobCancelled(jobId)) {
+            logger.info('Job cancelled while paused', { jobId });
+            this.clearCancelledJob(jobId);
+            throw new Error('Job was cancelled');
+          }
+        }
+
         job.progress = progress;
         this.events.emit('job:progress', { jobId, progress });
       };
@@ -166,6 +195,16 @@ export class InProcessQueueAdapter implements IJobQueue {
       this.events.emit('job:completed', job);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      // Don't retry cancelled jobs
+      if (errorMessage === 'Job was cancelled') {
+        logger.info('Job cancelled, not retrying', { jobId });
+        job.state = 'failed';
+        job.failedReason = 'Cancelled';
+        job.finishedOn = Date.now();
+        this.events.emit('job:cancelled', { job });
+        return;
+      }
 
       // Check if we should retry
       if (job.attempts < job.maxAttempts) {
@@ -397,5 +436,91 @@ export class InProcessQueueAdapter implements IJobQueue {
    */
   getQueueSize(): number {
     return this.queue.size;
+  }
+
+  // =========================================================================
+  // Job-level cancellation and pause controls
+  // =========================================================================
+
+  /**
+   * Cancel a specific job
+   * Adds job to cancelled set and removes from queue
+   * Running jobs will stop at next progress check
+   */
+  cancelJob(jobId: string): boolean {
+    this.cancelledJobs.add(jobId);
+    const job = this.jobs.get(jobId);
+    if (job) {
+      this.remove(jobId);
+      logger.info('Job cancelled', { jobId, wasActive: job.state === 'active' });
+      return true;
+    }
+    logger.info('Job cancellation requested (not in queue)', { jobId });
+    return false;
+  }
+
+  /**
+   * Check if a job has been cancelled
+   */
+  isJobCancelled(jobId: string): boolean {
+    return this.cancelledJobs.has(jobId);
+  }
+
+  /**
+   * Clear cancelled status for a job
+   */
+  clearCancelledJob(jobId: string): void {
+    this.cancelledJobs.delete(jobId);
+  }
+
+  /**
+   * Pause a specific job
+   * Running job will pause at next progress check
+   */
+  pauseJob(jobId: string): boolean {
+    const job = this.jobs.get(jobId);
+    if (job && job.state === 'active') {
+      this.pausedJobs.add(jobId);
+      logger.info('Job paused', { jobId });
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Resume a paused job
+   */
+  resumeJob(jobId: string): boolean {
+    if (this.pausedJobs.has(jobId)) {
+      this.pausedJobs.delete(jobId);
+      logger.info('Job resumed', { jobId });
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Check if a job is paused
+   */
+  isJobPaused(jobId: string): boolean {
+    return this.pausedJobs.has(jobId);
+  }
+
+  /**
+   * Check if job should continue (for pause/cancel checks without updating progress)
+   * Throws if cancelled, waits if paused
+   */
+  async checkShouldContinue(jobId: string): Promise<void> {
+    if (this.isJobCancelled(jobId)) {
+      this.clearCancelledJob(jobId);
+      throw new Error('Job was cancelled');
+    }
+    while (this.isJobPaused(jobId)) {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      if (this.isJobCancelled(jobId)) {
+        this.clearCancelledJob(jobId);
+        throw new Error('Job was cancelled');
+      }
+    }
   }
 }

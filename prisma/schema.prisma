@@ -35,6 +35,10 @@ model Mapping {
   // JSON object: { "placeholder": "excelColumnName" }
   mappingConfig String  @default("{}")
 
+  // Communication fields - Excel columns for sending documents
+  emailColumn  String?   // Excel column name containing email addresses
+  phoneColumn  String?   // Excel column name containing phone numbers
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -121,7 +125,7 @@ model GenerationJob {
   excelFileId String?
   excelFile   ExcelFile? @relation(fields: [excelFileId], references: [id], onDelete: SetNull)
 
-  // Job status: PENDING, PROCESSING, COMPLETED, FAILED, CANCELLED
+  // Job status: PENDING, PROCESSING, PAUSED, COMPLETED, FAILED, CANCELLED
   status      String   @default("PENDING")
 
   totalRows   Int @default(0)
@@ -132,6 +136,16 @@ model GenerationJob {
 
   // Error message if job failed
   errorMessage String?
+
+  // Email sending tracking
+  emailColumnName String?   // Excel column containing email addresses
+  emailsSent      Int       @default(0)
+  emailsFailed    Int       @default(0)
+
+  // WhatsApp sending tracking
+  whatsappColumnName String?   // Excel column containing phone numbers
+  whatsappSent       Int       @default(0)
+  whatsappFailed     Int       @default(0)
 
   createdAt   DateTime @default(now())
   completedAt DateTime?
@@ -203,4 +217,61 @@ model NotificationQueue {
   @@index([status])
   @@index([nextRetryAt])
   @@map("notification_queue")
+}
+
+// User-configurable SMTP settings for email sending
+model SmtpSettings {
+  id           String    @id @default(cuid())
+  name         String    @default("Default SMTP")
+  host         String
+  port         Int       @default(587)
+  secure       Boolean   @default(false)
+  username     String
+  password     String    // Encrypted in production
+  fromEmail    String
+  fromName     String?
+  isActive     Boolean   @default(true)
+  lastTestedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("smtp_settings")
+}
+
+// Email template for post-generation email sending
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  subject   String   // Supports {placeholders} from Excel data
+  body      String   // HTML body with {placeholders}
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("email_templates")
+}
+
+// WhatsApp session storage for Baileys auth persistence
+model WhatsAppSession {
+  id          String   @id @default(cuid())
+  phoneNumber String?  // Connected WhatsApp number (e.g., "966501234567")
+  isConnected Boolean  @default(false)
+  lastConnectedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("whatsapp_sessions")
+}
+
+// User-configurable storage paths for templates, Excel files, and generated documents
+model StorageSettings {
+  id              String    @id @default(cuid())
+  templatesPath   String?   // null = use default path
+  excelPath       String?   // null = use default path
+  generatedPath   String?   // null = use default path
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("storage_settings")
 }

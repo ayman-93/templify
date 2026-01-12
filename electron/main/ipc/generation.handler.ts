@@ -22,6 +22,7 @@ import { QueueFactory } from '../../../shared/infrastructure/queue/queue-factory
 import { initializeInProcessQueue, setConverterConfig } from '../../../shared/workers/in-process-worker';
 import { getActiveConverter } from '../services/converter.service';
 import { loggers } from '../../../shared/utils/logger';
+import { getStoragePaths } from '../../../shared/utils/app-paths';
 
 const logger = loggers.generation;
 
@@ -178,6 +179,8 @@ export function registerGenerationHandlers(): void {
             select: {
               id: true,
               name: true,
+              mappingConfig: true,
+              emailColumn: true,
             },
           },
           excelFile: {
@@ -195,6 +198,7 @@ export function registerGenerationHandlers(): void {
               fileName: true,
               fileSize: true,
               generatedAt: true,
+              rowData: true,
             },
           },
         },
@@ -202,6 +206,23 @@ export function registerGenerationHandlers(): void {
 
       if (!job) {
         return ipcError(new Error('Job not found'));
+      }
+
+      // Fetch notification logs to determine which documents were sent via email/whatsapp
+      const notificationLogs = await prisma.notificationLog.findMany({
+        where: { jobId },
+        select: { rowIndex: true, channelType: true, status: true },
+      });
+
+      // Build a map: rowIndex -> { emailSent, whatsappSent }
+      const sendStatusMap = new Map<number, { emailSent: boolean; whatsappSent: boolean }>();
+      for (const log of notificationLogs) {
+        if (log.status !== 'SENT') continue; // Only count successful sends
+
+        const existing = sendStatusMap.get(log.rowIndex) || { emailSent: false, whatsappSent: false };
+        if (log.channelType === 'EMAIL') existing.emailSent = true;
+        if (log.channelType === 'WHATSAPP') existing.whatsappSent = true;
+        sendStatusMap.set(log.rowIndex, existing);
       }
 
       // Count successful documents
@@ -236,13 +257,30 @@ export function registerGenerationHandlers(): void {
           successfulDocs,
           errorCount,
           successRate,
-          documents: job.documents.map((doc) => ({
-            id: doc.id,
-            rowIndex: doc.rowIndex,
-            fileName: doc.fileName,
-            fileSize: doc.fileSize,
-            generatedAt: doc.generatedAt.toISOString(),
-          })),
+          documents: job.documents.map((doc) => {
+            // Parse rowData JSON if it's a string
+            let parsedRowData: Record<string, unknown> = {};
+            if (doc.rowData) {
+              try {
+                parsedRowData = typeof doc.rowData === 'string'
+                  ? JSON.parse(doc.rowData)
+                  : doc.rowData as Record<string, unknown>;
+              } catch {
+                // Ignore parse errors
+              }
+            }
+            const sendStatus = sendStatusMap.get(doc.rowIndex);
+            return {
+              id: doc.id,
+              rowIndex: doc.rowIndex,
+              fileName: doc.fileName,
+              fileSize: doc.fileSize,
+              generatedAt: doc.generatedAt.toISOString(),
+              rowData: parsedRowData,
+              emailSent: sendStatus?.emailSent || false,
+              whatsappSent: sendStatus?.whatsappSent || false,
+            };
+          }),
         },
       });
     } catch (error) {
@@ -321,7 +359,7 @@ export function registerGenerationHandlers(): void {
 
   /**
    * generation:cancel - Cancel running job
-   * Replaces: (new functionality)
+   * Cancels in queue first, then updates database
    */
   ipcMain.handle('generation:cancel', async (_event, jobId: string) => {
     try {
@@ -330,6 +368,13 @@ export function registerGenerationHandlers(): void {
       }
 
       const { prisma } = await import('../../../shared/lib/prisma');
+      const { QueueFactory } = await import('../../../shared/infrastructure/queue/queue-factory');
+
+      // Cancel job in queue first (stops processing)
+      const queue = QueueFactory.getInProcessQueue();
+      if (queue) {
+        queue.cancelJob(jobId);
+      }
 
       // Update job status to CANCELLED
       await prisma.generationJob.update({
@@ -340,8 +385,79 @@ export function registerGenerationHandlers(): void {
         },
       });
 
+      logger.info('Job cancelled successfully', { jobId });
       return ipcSuccess({
         message: 'Job cancelled successfully',
+      });
+    } catch (error) {
+      return ipcError(error);
+    }
+  });
+
+  /**
+   * generation:pause - Pause a running job
+   */
+  ipcMain.handle('generation:pause', async (_event, jobId: string) => {
+    try {
+      if (!jobId) {
+        return ipcError(new Error('Job ID is required'));
+      }
+
+      const { prisma } = await import('../../../shared/lib/prisma');
+      const { QueueFactory } = await import('../../../shared/infrastructure/queue/queue-factory');
+
+      // Pause job in queue
+      const queue = QueueFactory.getInProcessQueue();
+      if (queue) {
+        queue.pauseJob(jobId);
+      }
+
+      // Update job status to PAUSED
+      await prisma.generationJob.update({
+        where: { id: jobId },
+        data: {
+          status: 'PAUSED',
+        },
+      });
+
+      logger.info('Job paused successfully', { jobId });
+      return ipcSuccess({
+        message: 'Job paused successfully',
+      });
+    } catch (error) {
+      return ipcError(error);
+    }
+  });
+
+  /**
+   * generation:resume - Resume a paused job
+   */
+  ipcMain.handle('generation:resume', async (_event, jobId: string) => {
+    try {
+      if (!jobId) {
+        return ipcError(new Error('Job ID is required'));
+      }
+
+      const { prisma } = await import('../../../shared/lib/prisma');
+      const { QueueFactory } = await import('../../../shared/infrastructure/queue/queue-factory');
+
+      // Resume job in queue
+      const queue = QueueFactory.getInProcessQueue();
+      if (queue) {
+        queue.resumeJob(jobId);
+      }
+
+      // Update job status back to PROCESSING
+      await prisma.generationJob.update({
+        where: { id: jobId },
+        data: {
+          status: 'PROCESSING',
+        },
+      });
+
+      logger.info('Job resumed successfully', { jobId });
+      return ipcSuccess({
+        message: 'Job resumed successfully',
       });
     } catch (error) {
       return ipcError(error);
@@ -390,8 +506,8 @@ export function registerGenerationHandlers(): void {
       const storage = StorageFactory.create();
       const storageType = storage.getType();
       const localFilePaths: string[] = [];
-      const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
-      const tempDir = path.join(UPLOAD_DIR, 'temp', `download_${job.id}`);
+      const paths = getStoragePaths();
+      const tempDir = path.join(paths.temp, `download_${job.id}`);
 
       try {
         // Download S3 files to temporary directory if needed
@@ -429,7 +545,7 @@ export function registerGenerationHandlers(): void {
 
         // Create ZIP file
         const zipFileName = `${job.template.name.replace(/[^a-z0-9]/gi, '_')}_${job.id}.zip`;
-        const zipPath = path.join(UPLOAD_DIR, 'temp', zipFileName);
+        const zipPath = path.join(paths.temp, zipFileName);
 
         await new Promise<void>((resolve, reject) => {
           const output = createWriteStream(zipPath);
@@ -507,8 +623,7 @@ export function registerGenerationHandlers(): void {
 
         // Download from S3 if needed
         if (storageType === 's3' || document.filePath.startsWith('http')) {
-          const UPLOAD_DIR = process.env.UPLOAD_DIR || './uploads';
-          const tempDir = path.join(UPLOAD_DIR, 'temp', `download_${documentId}`);
+          const tempDir = path.join(getStoragePaths().temp, `download_${documentId}`);
 
           if (!existsSync(tempDir)) {
             await mkdir(tempDir, { recursive: true });

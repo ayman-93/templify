@@ -87,6 +87,10 @@ export function registerJobHandlers(): void {
         prisma.generationJob.count({ where }),
       ]);
 
+      // Get queue instance for live progress
+      const { QueueFactory } = await import('../../../shared/infrastructure/queue/queue-factory');
+      const queue = QueueFactory.getInProcessQueue();
+
       // Calculate success rate for each job
       const jobsWithMetadata = await Promise.all(
         jobs.map(async (job) => {
@@ -111,6 +115,19 @@ export function registerJobHandlers(): void {
           const totalDocuments = job._count.documents;
           const successRate =
             totalDocuments > 0 ? Math.round((successfulDocs / totalDocuments) * 100) : 0;
+
+          // Get live progress from queue for active jobs, fallback to DB calculation
+          let progress = 0;
+          if ((job.status === 'PROCESSING' || job.status === 'PAUSED') && queue) {
+            const queueStatus = await queue.getStatus(job.id);
+            progress = queueStatus?.progress ?? 0;
+          } else if (job.status === 'COMPLETED') {
+            progress = 100;
+          } else {
+            progress = job.totalRows > 0
+              ? Math.round((job.processedRows / job.totalRows) * 100)
+              : 0;
+          }
 
           return {
             id: job.id,
@@ -137,6 +154,7 @@ export function registerJobHandlers(): void {
             successfulDocs,
             errorCount,
             successRate,
+            progress,
           };
         })
       );
@@ -226,6 +244,51 @@ export function registerJobHandlers(): void {
           documentCount: jobWithRelations._count.documents,
         },
       });
+    } catch (error) {
+      return ipcError(error);
+    }
+  });
+
+  /**
+   * jobs:delete - Delete job by ID
+   * Cancels running job first, deletes generated files, then deletes from database
+   * Cascades to delete related documents via Prisma
+   */
+  ipcMain.handle('jobs:delete', async (_event, jobId: string) => {
+    try {
+      if (!jobId) {
+        return ipcError(new Error('Job ID is required'));
+      }
+
+      const { prisma } = await import('../../../shared/lib/prisma');
+      const { QueueFactory } = await import('../../../shared/infrastructure/queue/queue-factory');
+      const { getStoragePaths } = await import('../../../shared/utils/app-paths');
+      const { rm } = await import('fs/promises');
+      const path = await import('path');
+
+      // Cancel job in queue first (if running)
+      const queue = QueueFactory.getInProcessQueue();
+      if (queue) {
+        queue.cancelJob(jobId);
+      }
+
+      // Delete generated files directory
+      const jobOutputDir = path.join(getStoragePaths().generated, jobId);
+      try {
+        await rm(jobOutputDir, { recursive: true, force: true });
+        logger.info('Deleted job output directory', { jobId, path: jobOutputDir });
+      } catch (err) {
+        // Log but don't fail - directory might not exist
+        logger.warn('Failed to delete job output directory', { jobId, error: err });
+      }
+
+      // Delete from database (GeneratedDocument records cascade-delete)
+      await prisma.generationJob.delete({
+        where: { id: jobId },
+      });
+
+      logger.info('Job deleted successfully', { jobId });
+      return ipcSuccess({ deleted: true });
     } catch (error) {
       return ipcError(error);
     }

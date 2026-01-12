@@ -25,8 +25,9 @@ export function createMainWindow(): BrowserWindow {
       // Security defaults
       contextIsolation: true,
       nodeIntegration: false,
-      // Sandbox disabled for Linux GPU compatibility (vaapi SIGSEGV workaround)
-      sandbox: false,
+      // Sandbox disabled only on Linux for GPU compatibility (vaapi SIGSEGV workaround)
+      // Enabled on Windows and macOS for improved security
+      sandbox: process.platform !== 'linux',
       // Preload script for safe IPC
       preload: path.join(__dirname, '../preload/index.js'),
     },
@@ -41,8 +42,10 @@ export function createMainWindow(): BrowserWindow {
   if (isDev) {
     // Development: load from Vite dev server
     mainWindow.loadURL('http://localhost:3000');
-    // Open DevTools in development
-    mainWindow.webContents.openDevTools();
+    // Open DevTools in development (configurable via OPEN_DEVTOOLS env var)
+    if (process.env.OPEN_DEVTOOLS !== 'false') {
+      mainWindow.webContents.openDevTools();
+    }
   } else {
     // Production: load from Vite build output (dist-renderer)
     mainWindow.loadFile(path.join(__dirname, '../../../../dist-renderer/index.html'));

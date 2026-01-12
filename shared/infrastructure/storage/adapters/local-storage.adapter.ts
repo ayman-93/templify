@@ -40,7 +40,9 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
       await this.ensureFileExists(file.localPath);
 
       const storageKey = file.storageKey || path.basename(file.localPath);
-      const destPath = path.join(this.uploadDir, storageKey);
+
+      // Route to category-specific path based on storage key prefix
+      const destPath = this.resolveStoragePath(storageKey);
 
       // Ensure destination directory exists
       await this.ensureDirectoryExists(destPath);
@@ -69,7 +71,8 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
 
   async download(storageKey: string, localPath: string): Promise<DownloadResult> {
     try {
-      const sourcePath = path.join(this.uploadDir, storageKey);
+      // Route to category-specific path based on storage key prefix
+      const sourcePath = this.resolveStoragePath(storageKey);
 
       if (!existsSync(sourcePath)) {
         throw new StorageError('Source file not found', 'download');
@@ -97,7 +100,8 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
 
   async delete(storageKey: string): Promise<DeleteResult> {
     try {
-      const filePath = path.join(this.uploadDir, storageKey);
+      // Route to category-specific path based on storage key prefix
+      const filePath = this.resolveStoragePath(storageKey);
 
       if (existsSync(filePath)) {
         await unlink(filePath);
@@ -127,7 +131,8 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
 
   async listFiles(prefix: string): Promise<string[]> {
     try {
-      const dirPath = path.join(this.uploadDir, prefix);
+      // Route to category-specific path based on prefix
+      const dirPath = this.resolveStoragePath(prefix);
 
       if (!existsSync(dirPath)) {
         return [];
@@ -145,13 +150,15 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
   }
 
   async exists(storageKey: string): Promise<boolean> {
-    const filePath = path.join(this.uploadDir, storageKey);
+    // Route to category-specific path based on storage key prefix
+    const filePath = this.resolveStoragePath(storageKey);
     return existsSync(filePath);
   }
 
   async getMetadata(storageKey: string): Promise<{ size: number; contentType?: string; lastModified?: Date }> {
     try {
-      const filePath = path.join(this.uploadDir, storageKey);
+      // Route to category-specific path based on storage key prefix
+      const filePath = this.resolveStoragePath(storageKey);
 
       if (!existsSync(filePath)) {
         throw new StorageError('File not found', 'download');
@@ -191,7 +198,8 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
 
   async cleanupOldFiles(directory: string, olderThanDays: number): Promise<{ success: boolean; deleted: number; error?: string }> {
     try {
-      const dirPath = path.join(this.uploadDir, directory);
+      // Route to category-specific path based on directory prefix
+      const dirPath = this.resolveStoragePath(directory);
 
       if (!existsSync(dirPath)) {
         return { success: true, deleted: 0 };
@@ -300,6 +308,33 @@ export class LocalStorageAdapter extends BaseStorageAdapter {
    */
   getCategoryPath(category: 'templates' | 'excel' | 'generated' | 'temp'): string {
     return this.storagePaths[category];
+  }
+
+  /**
+   * Resolve storage key to full file path based on category prefix
+   * Routes files to custom paths if configured
+   */
+  private resolveStoragePath(storageKey: string): string {
+    // Check for category prefixes and route to appropriate custom path
+    if (storageKey.startsWith('templates/')) {
+      const relativePath = storageKey.substring('templates/'.length);
+      return path.join(this.storagePaths.templates, relativePath);
+    }
+    if (storageKey.startsWith('excel/')) {
+      const relativePath = storageKey.substring('excel/'.length);
+      return path.join(this.storagePaths.excel, relativePath);
+    }
+    if (storageKey.startsWith('generated/')) {
+      const relativePath = storageKey.substring('generated/'.length);
+      return path.join(this.storagePaths.generated, relativePath);
+    }
+    if (storageKey.startsWith('temp/')) {
+      const relativePath = storageKey.substring('temp/'.length);
+      return path.join(this.storagePaths.temp, relativePath);
+    }
+
+    // Default: use uploadDir for unrecognized prefixes
+    return path.join(this.uploadDir, storageKey);
   }
 
   /**

@@ -5,6 +5,7 @@
  */
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   Table,
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import {
   Eye,
   Download,
@@ -24,6 +26,10 @@ import {
   Calendar,
   CheckCircle2,
   XCircle,
+  Mail,
+  Trash2,
+  Pause,
+  Play,
 } from 'lucide-react';
 import { JobStatusBadge } from './JobStatusBadge';
 import type { JobListItem } from '@shared/types';
@@ -39,14 +45,20 @@ const logger = loggers.ui;
 export interface JobListTableProps {
   jobs: JobListItem[];
   onJobClick?: (jobId: string) => void;
+  onDelete?: (jobId: string) => Promise<void>;
+  onPause?: (jobId: string) => Promise<void>;
+  onResume?: (jobId: string) => Promise<void>;
 }
 
 // ============================================================================
 // Component
 // ============================================================================
 
-export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
+export function JobListTable({ jobs, onJobClick, onDelete, onPause, onResume }: JobListTableProps) {
+  const { t } = useTranslation();
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [pausing, setPausing] = useState<string | null>(null);
 
   const handleDownloadAll = async (jobId: string, event: React.MouseEvent) => {
     event.stopPropagation();
@@ -57,6 +69,36 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
       logger.error('Download failed', { error });
     } finally {
       setDownloading(null);
+    }
+  };
+
+  const handleDelete = async (jobId: string, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setDeleting(jobId);
+    try {
+      await onDelete?.(jobId);
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  const handlePause = async (jobId: string, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setPausing(jobId);
+    try {
+      await onPause?.(jobId);
+    } finally {
+      setPausing(null);
+    }
+  };
+
+  const handleResume = async (jobId: string, event: React.MouseEvent) => {
+    event.stopPropagation();
+    setPausing(jobId);
+    try {
+      await onResume?.(jobId);
+    } finally {
+      setPausing(null);
     }
   };
 
@@ -75,9 +117,9 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
     return (
       <div className="text-center py-12 border rounded-lg bg-muted/30">
         <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <h3 className="text-lg font-semibold mb-2">No Generation Jobs Found</h3>
+        <h3 className="text-lg font-semibold mb-2">{t('documents.noJobsFound')}</h3>
         <p className="text-sm text-muted-foreground">
-          Start generating documents to see them here
+          {t('documents.startGenerating')}
         </p>
       </div>
     );
@@ -86,14 +128,14 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
   return (
     <div className="border rounded-lg overflow-hidden">
       <Table>
-        <TableHeader>
+        <TableHeader sticky>
           <TableRow>
-            <TableHead>Template & Excel File</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead className="text-center">Documents</TableHead>
-            <TableHead className="text-center">Success Rate</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead>{t('documents.templateExcel')}</TableHead>
+            <TableHead>{t('documents.status')}</TableHead>
+            <TableHead>{t('documents.date')}</TableHead>
+            <TableHead className="text-center">{t('nav.documents')}</TableHead>
+            <TableHead className="text-center">{t('documents.successRate')}</TableHead>
+            <TableHead className="text-end">{t('documents.actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -121,7 +163,15 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
 
               {/* Status */}
               <TableCell>
-                <JobStatusBadge status={job.status} />
+                <div className="space-y-2">
+                  <JobStatusBadge status={job.status} />
+                  {(job.status === 'PROCESSING' || job.status === 'PAUSED') && (
+                    <div className="flex items-center gap-2 min-w-[120px]">
+                      <Progress value={job.progress} className="h-2 flex-1" />
+                      <span className="text-xs text-muted-foreground w-8">{job.progress}%</span>
+                    </div>
+                  )}
+                </div>
               </TableCell>
 
               {/* Date */}
@@ -136,7 +186,7 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
               <TableCell className="text-center">
                 <div className="flex items-center justify-center gap-1">
                   <Badge variant="outline">
-                    {job.documentCount} {job.documentCount === 1 ? 'doc' : 'docs'}
+                    {job.documentCount === 1 ? t('documents.doc', { count: job.documentCount }) : t('documents.docs', { count: job.documentCount })}
                   </Badge>
                 </div>
               </TableCell>
@@ -158,7 +208,7 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
                   )}
                   <Badge
                     variant={job.successRate >= 80 ? 'default' : 'destructive'}
-                    className="ml-2"
+                    className="ms-2"
                   >
                     {job.successRate}%
                   </Badge>
@@ -166,10 +216,10 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
               </TableCell>
 
               {/* Actions */}
-              <TableCell className="text-right">
+              <TableCell className="text-end">
                 <div className="flex items-center justify-end gap-1">
                   <Link to={`/documents/${job.id}`} onClick={(e) => e.stopPropagation()}>
-                    <Button variant="ghost" size="sm" title="View Details">
+                    <Button variant="ghost" size="sm" title={t('documents.viewDetails')} aria-label={t('documents.viewDetails')}>
                       <Eye className="h-4 w-4" />
                     </Button>
                   </Link>
@@ -178,9 +228,63 @@ export function JobListTable({ jobs, onJobClick }: JobListTableProps) {
                     size="sm"
                     onClick={(e) => handleDownloadAll(job.id, e)}
                     disabled={downloading === job.id || job.documentCount === 0}
-                    title="Download All"
+                    title={t('documents.downloadAll')}
+                    aria-label={t('documents.downloadAll')}
                   >
                     <Download className="h-4 w-4" />
+                  </Button>
+                  <Link
+                    to={`/documents/${job.id}?action=email`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={job.documentCount === 0 || job.status !== 'COMPLETED'}
+                      title={t('documents.emailDocuments')}
+                      aria-label={t('documents.emailDocuments')}
+                    >
+                      <Mail className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                  {/* Pause button - show for PROCESSING jobs */}
+                  {job.status === 'PROCESSING' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => handlePause(job.id, e)}
+                      disabled={pausing === job.id}
+                      title={t('common.pause')}
+                      aria-label={t('common.pause')}
+                      className="text-amber-600 hover:text-amber-600"
+                    >
+                      <Pause className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {/* Resume button - show for PAUSED jobs */}
+                  {job.status === 'PAUSED' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => handleResume(job.id, e)}
+                      disabled={pausing === job.id}
+                      title={t('common.resume')}
+                      aria-label={t('common.resume')}
+                      className="text-green-600 hover:text-green-600"
+                    >
+                      <Play className="h-4 w-4" />
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => handleDelete(job.id, e)}
+                    disabled={deleting === job.id}
+                    title={t('common.delete')}
+                    aria-label={t('common.delete')}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               </TableCell>

@@ -13,6 +13,12 @@ import { registerStorageHandlers } from './storage.handler';
 import { registerDialogHandlers } from './dialogs.handler';
 import { registerNotificationHandlers } from './notifications.handler';
 import { registerSystemHandlers } from './system.handler';
+import { registerSmtpSettingsHandlers } from './smtp-settings.handler';
+import { registerEmailTemplateHandlers } from './email-templates.handler';
+import { registerEmailSendingHandlers } from './email-sending.handler';
+import { registerWhatsAppSettingsHandlers } from './whatsapp-settings.handler';
+import { registerWhatsAppSendingHandlers } from './whatsapp-sending.handler';
+import { registerStorageSettingsHandlers } from './storage-settings.handler';
 import { loggers } from '../../../shared/utils/logger';
 
 const logger = loggers.ipc;
@@ -36,6 +42,18 @@ export function registerAllIpcHandlers(): void {
   registerDialogHandlers();
   registerNotificationHandlers();
   registerSystemHandlers();
+
+  // Email feature handlers
+  registerSmtpSettingsHandlers();
+  registerEmailTemplateHandlers();
+  registerEmailSendingHandlers();
+
+  // WhatsApp feature handlers
+  registerWhatsAppSettingsHandlers();
+  registerWhatsAppSendingHandlers();
+
+  // Storage settings handler
+  registerStorageSettingsHandlers();
 
   logger.info('All handlers registered successfully');
 }

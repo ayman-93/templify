@@ -1,12 +1,13 @@
-import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Search, FileSpreadsheet, Upload } from "lucide-react";
-import { useExcelFiles } from "@/hooks/use-excel-files";
+import { SearchInput } from "@/components/ui/search-input";
+import { FileSpreadsheet } from "lucide-react";
+import { useExcelFiles, type ExcelFile } from "@/hooks/use-excel-files";
 import { ExcelFileCard, ExcelPreviewDialog } from "@/components/excel";
+import { useQuickApplyStore } from "@/store/quick-apply.store";
 
 export default function ExcelPage() {
+  const { t } = useTranslation();
   const {
     filteredFiles,
     loading,
@@ -22,44 +23,43 @@ export default function ExcelPage() {
     formatDate,
   } = useExcelFiles();
 
+  const { setExcel } = useQuickApplyStore();
+
+  const handleSelectExcel = (file: ExcelFile) => {
+    setExcel({
+      id: file.id,
+      name: file.name,
+      columns: file.columns,
+      rowCount: file.totalRows,
+      headerRowNumber: file.headerRowNumber,
+    });
+  };
+
   return (
     <div className="py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Excel Files</h1>
-            <p className="text-muted-foreground mt-1">
-              Manage your uploaded Excel data sources
-            </p>
-          </div>
-          <Link to="/">
-            <Button className="flex items-center gap-2">
-              <Upload className="w-4 h-4" />
-              Upload Excel
-            </Button>
-          </Link>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-foreground">{t('excel.title')}</h1>
+          <p className="text-muted-foreground mt-1">
+            {t('excel.manageFiles')}
+          </p>
         </div>
 
         {/* Search */}
         <div className="mb-6">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-            <Input
-              type="text"
-              placeholder="Search by name, filename, or columns..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
+          <SearchInput
+            placeholder={t('excel.searchPlaceholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
         </div>
 
         {/* Loading State */}
         {loading ? (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="text-muted-foreground mt-4">Loading Excel files...</p>
+            <p className="text-muted-foreground mt-4">{t('excel.loading')}</p>
           </div>
         ) : filteredFiles.length === 0 ? (
           /* Empty State */
@@ -67,22 +67,14 @@ export default function ExcelPage() {
             <FileSpreadsheet className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-foreground mb-2">
               {searchQuery
-                ? "No Excel files found"
-                : "No Excel files uploaded yet"}
+                ? t('excel.noFilesFound')
+                : t('excel.noFilesYet')}
             </h3>
-            <p className="text-muted-foreground mb-6">
+            <p className="text-muted-foreground">
               {searchQuery
-                ? "Try adjusting your search query"
-                : "Upload an Excel file to get started with document generation"}
+                ? t('common.adjustSearch')
+                : t('excel.uploadFirst')}
             </p>
-            {!searchQuery && (
-              <Link to="/">
-                <Button>
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Excel File
-                </Button>
-              </Link>
-            )}
           </Card>
         ) : (
           /* Excel Files Grid */
@@ -93,6 +85,7 @@ export default function ExcelPage() {
                 file={file}
                 onView={handleViewExcel}
                 onDelete={handleDelete}
+                onSelect={handleSelectExcel}
                 formatFileSize={formatFileSize}
                 formatDate={formatDate}
               />

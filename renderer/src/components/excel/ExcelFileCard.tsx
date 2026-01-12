@@ -1,8 +1,9 @@
 "use client";
 
+import { useTranslation } from 'react-i18next';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet, Trash2, Eye } from "lucide-react";
+import { FileSpreadsheet, Trash2, Eye, Plus } from "lucide-react";
 import type { ExcelFile } from "@/hooks/use-excel-files";
 
 // ============================================================================
@@ -13,6 +14,7 @@ interface ExcelFileCardProps {
   file: ExcelFile;
   onView: (fileId: string) => void;
   onDelete: (id: string, name: string) => void;
+  onSelect?: (file: ExcelFile) => void;
   formatFileSize: (bytes?: number) => string;
   formatDate: (dateString: string) => string;
 }
@@ -25,11 +27,14 @@ export function ExcelFileCard({
   file,
   onView,
   onDelete,
+  onSelect,
   formatFileSize,
   formatDate,
 }: ExcelFileCardProps) {
+  const { t } = useTranslation();
+
   return (
-    <Card className="p-6 hover:shadow-lg transition-shadow">
+    <Card className="p-6" variant="enhanced" hoverColor="cyan">
       {/* File Header */}
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -56,23 +61,23 @@ export function ExcelFileCard({
       {/* File Stats */}
       <div className="space-y-2 mb-4">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Rows:</span>
+          <span className="text-muted-foreground">{t('excel.rows')}:</span>
           <span className="font-medium">{file.totalRows.toLocaleString()}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Columns:</span>
+          <span className="text-muted-foreground">{t('excel.columns')}:</span>
           <span className="font-medium">{file.totalColumns}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Header Row:</span>
+          <span className="text-muted-foreground">{t('excel.headerRow')}:</span>
           <span className="font-medium">{file.headerRowNumber}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">File Size:</span>
+          <span className="text-muted-foreground">{t('excel.fileSize')}:</span>
           <span className="font-medium">{formatFileSize(file.fileSize)}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Sheets:</span>
+          <span className="text-muted-foreground">{t('excel.sheets')}:</span>
           <span className="font-medium">{file.sheetNames.length}</span>
         </div>
       </div>
@@ -80,11 +85,11 @@ export function ExcelFileCard({
       {/* Usage Stats */}
       <div className="border-t pt-4 mb-4">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Used in Jobs:</span>
+          <span className="text-muted-foreground">{t('excel.usedInJobs')}:</span>
           <span className="font-medium text-primary">{file._count.jobs}</span>
         </div>
         <div className="flex justify-between text-sm mt-1">
-          <span className="text-muted-foreground">Used in Mappings:</span>
+          <span className="text-muted-foreground">{t('excel.usedInMappings')}:</span>
           <span className="font-medium text-purple-600">
             {file._count.mappings}
           </span>
@@ -93,7 +98,7 @@ export function ExcelFileCard({
 
       {/* Columns Preview */}
       <div className="mb-4">
-        <p className="text-xs text-muted-foreground mb-2">Columns:</p>
+        <p className="text-xs text-muted-foreground mb-2">{t('excel.columns')}:</p>
         <div className="flex flex-wrap gap-1">
           {file.columns.slice(0, 3).map((col, idx) => (
             <span
@@ -105,7 +110,7 @@ export function ExcelFileCard({
           ))}
           {file.columns.length > 3 && (
             <span className="inline-block px-2 py-1 bg-muted text-foreground/90 text-xs rounded">
-              +{file.columns.length - 3} more
+              {t('common.plusMore', { count: file.columns.length - 3 })}
             </span>
           )}
         </div>
@@ -113,19 +118,30 @@ export function ExcelFileCard({
 
       {/* Timestamp */}
       <p className="text-xs text-muted-foreground mb-4">
-        Uploaded: {formatDate(file.createdAt)}
+        {t('excel.uploaded')}: {formatDate(file.createdAt)}
       </p>
 
       {/* Actions */}
       <div className="flex gap-2">
+        {onSelect && (
+          <Button
+            variant="default"
+            size="sm"
+            className="flex-1"
+            onClick={() => onSelect(file)}
+          >
+            <Plus className="w-4 h-4 me-1" />
+            {t('excel.useFile')}
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
-          className="flex-1"
+          className={onSelect ? '' : 'flex-1'}
           onClick={() => onView(file.id)}
         >
-          <Eye className="w-4 h-4 mr-1" />
-          View
+          <Eye className="w-4 h-4 me-1" />
+          {t('common.view')}
         </Button>
         <Button
           variant="outline"

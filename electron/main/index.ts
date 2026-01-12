@@ -11,6 +11,7 @@ import { createMainWindow, getMainWindow } from './window';
 import { createApplicationMenu } from './menu';
 import { registerAllIpcHandlers } from './ipc';
 import { initializeDatabase, closeDatabase } from './services/database.service';
+import { loadStorageSettings } from './ipc/storage-settings.handler';
 import { QueueFactory } from '../../shared/infrastructure/queue/queue-factory';
 import { loggers } from '../../shared/utils/logger';
 
@@ -36,6 +37,9 @@ if (!gotTheLock) {
     try {
       // Initialize database first (sets up SQLite in user data directory)
       await initializeDatabase();
+
+      // Load custom storage paths from database
+      await loadStorageSettings();
 
       // Set up application menu
       createApplicationMenu();

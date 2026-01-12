@@ -144,11 +144,74 @@ CREATE TABLE IF NOT EXISTS "notification_queue" (
     "nextRetryAt" DATETIME
 );
 
+-- Table: smtp_settings (user SMTP configuration)
+CREATE TABLE IF NOT EXISTS "smtp_settings" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL DEFAULT 'Default SMTP',
+    "host" TEXT NOT NULL,
+    "port" INTEGER NOT NULL DEFAULT 587,
+    "secure" BOOLEAN NOT NULL DEFAULT false,
+    "username" TEXT NOT NULL,
+    "password" TEXT NOT NULL,
+    "fromEmail" TEXT NOT NULL,
+    "fromName" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "lastTestedAt" DATETIME,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);
+
+-- Table: email_templates (email sending templates)
+CREATE TABLE IF NOT EXISTS "email_templates" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "subject" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "isDefault" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);
+
 -- Indexes (use IF NOT EXISTS for idempotency)
 CREATE INDEX IF NOT EXISTS "generated_documents_jobId_idx" ON "generated_documents"("jobId");
 CREATE INDEX IF NOT EXISTS "generated_documents_jobId_rowIndex_idx" ON "generated_documents"("jobId", "rowIndex");
 CREATE INDEX IF NOT EXISTS "notification_queue_status_idx" ON "notification_queue"("status");
 CREATE INDEX IF NOT EXISTS "notification_queue_nextRetryAt_idx" ON "notification_queue"("nextRetryAt");
+
+-- Alter generation_jobs for email tracking (will fail silently if columns exist)
+ALTER TABLE "generation_jobs" ADD COLUMN "emailColumnName" TEXT;
+ALTER TABLE "generation_jobs" ADD COLUMN "emailsSent" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "generation_jobs" ADD COLUMN "emailsFailed" INTEGER NOT NULL DEFAULT 0;
+
+-- Alter mappings for communication fields (will fail silently if columns exist)
+ALTER TABLE "mappings" ADD COLUMN "emailColumn" TEXT;
+ALTER TABLE "mappings" ADD COLUMN "phoneColumn" TEXT;
+
+-- Table: whatsapp_sessions (WhatsApp auth persistence)
+CREATE TABLE IF NOT EXISTS "whatsapp_sessions" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "phoneNumber" TEXT,
+    "isConnected" BOOLEAN NOT NULL DEFAULT false,
+    "lastConnectedAt" DATETIME,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);
+
+-- Alter generation_jobs for WhatsApp tracking (will fail silently if columns exist)
+ALTER TABLE "generation_jobs" ADD COLUMN "whatsappColumnName" TEXT;
+ALTER TABLE "generation_jobs" ADD COLUMN "whatsappSent" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "generation_jobs" ADD COLUMN "whatsappFailed" INTEGER NOT NULL DEFAULT 0;
+
+-- Table: storage_settings (custom storage paths)
+CREATE TABLE IF NOT EXISTS "storage_settings" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "templatesPath" TEXT,
+    "excelPath" TEXT,
+    "generatedPath" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);
 `;
 
 /**
@@ -173,9 +236,9 @@ async function runMigrations(client: PrismaClient): Promise<void> {
     try {
       await client.$executeRawUnsafe(statement);
     } catch (error) {
-      // Log but continue - some errors are expected (e.g., index already exists)
+      // Log but continue - some errors are expected (e.g., index/column already exists)
       const errorMessage = error instanceof Error ? error.message : String(error);
-      if (!errorMessage.includes('already exists')) {
+      if (!errorMessage.includes('already exists') && !errorMessage.includes('duplicate column')) {
         logger.warn('Migration statement warning', { error: errorMessage });
       }
     }

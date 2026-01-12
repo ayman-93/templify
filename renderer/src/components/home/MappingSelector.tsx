@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { PlaceholderMapper } from "@/components/mapping/PlaceholderMapper";
 import {
   Card,
@@ -29,7 +30,14 @@ interface MappingSelectorProps {
   onMappingSelect: (id: string) => void;
   currentMapping: Record<string, string>;
   currentMappingId: string;
-  onMappingComplete: (mapping: Record<string, string>, mappingId?: string) => void;
+  currentEmailColumn?: string;
+  currentPhoneColumn?: string;
+  onMappingComplete: (
+    mapping: Record<string, string>,
+    mappingId?: string,
+    emailColumn?: string,
+    phoneColumn?: string
+  ) => void;
   onNavigateToGenerate: () => void;
 }
 
@@ -43,9 +51,12 @@ export function MappingSelector({
   onMappingSelect,
   currentMapping,
   currentMappingId,
+  currentEmailColumn,
+  currentPhoneColumn,
   onMappingComplete,
   onNavigateToGenerate,
 }: MappingSelectorProps) {
+  const { t } = useTranslation();
   const compatibleMappings = availableMappings.filter(
     (m) => m.template.id === uploadedTemplate.id
   );
@@ -55,9 +66,9 @@ export function MappingSelector({
       {/* Mapping Mode Selection */}
       <Card className="border-2 border-border">
         <CardHeader>
-          <CardTitle className="text-xl">Mapping Configuration</CardTitle>
+          <CardTitle className="text-xl">{t('mapping.configuration')}</CardTitle>
           <CardDescription>
-            Create a new mapping or select from existing compatible mappings
+            {t('mapping.selectOrCreate')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -72,8 +83,8 @@ export function MappingSelector({
                 onModeChange("create");
               }}
             >
-              <Upload className="h-4 w-4 mr-2" />
-              Create New
+              <Upload className="h-4 w-4 me-2" />
+              {t('mapping.createNew')}
             </Button>
             <Button
               type="button"
@@ -83,23 +94,22 @@ export function MappingSelector({
               onClick={() => onModeChange("select")}
               disabled={compatibleMappings.length === 0}
             >
-              <Database className="h-4 w-4 mr-2" />
-              Select Existing
+              <Database className="h-4 w-4 me-2" />
+              {t('common.selectExisting')}
             </Button>
           </div>
 
           {mappingMode === "select" && (
             <div>
-              <Label className="font-semibold">Select Mapping *</Label>
+              <Label className="font-semibold">{t('mapping.title')} *</Label>
               <Select value={selectedMappingId} onValueChange={onMappingSelect}>
                 <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Choose a mapping..." />
+                  <SelectValue placeholder={t('mapping.selectColumn')} />
                 </SelectTrigger>
                 <SelectContent>
                   {compatibleMappings.map((mapping) => (
                     <SelectItem key={mapping.id} value={mapping.id}>
-                      {mapping.name} ({Object.keys(mapping.mappingConfig).length}{" "}
-                      mappings)
+                      {mapping.name} ({t('mapping.mappedFields', { count: Object.keys(mapping.mappingConfig).length })})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -108,16 +118,16 @@ export function MappingSelector({
               {currentMappingId && (
                 <div className="mt-4 p-4 bg-accent border border-accent rounded-lg">
                   <p className="text-sm font-semibold text-accent-foreground dark:text-foreground mb-2">
-                    Mapping loaded successfully!
+                    {t('common.success')}!
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {Object.keys(currentMapping).length} placeholders mapped
+                    {t('mapping.mappedFields', { count: Object.keys(currentMapping).length })}
                   </p>
                   <Button
                     onClick={onNavigateToGenerate}
                     className="mt-3 w-full bg-gradient-to-r from-emerald-500 to-green-500"
                   >
-                    Continue to Generate →
+                    {t('mapping.continueToGenerate')} →
                   </Button>
                 </div>
               )}
@@ -132,6 +142,8 @@ export function MappingSelector({
           excelColumns={excelData.columns}
           templateId={uploadedTemplate.id}
           previewData={excelData.rows[0]}
+          initialEmailColumn={currentEmailColumn}
+          initialPhoneColumn={currentPhoneColumn}
           onMappingComplete={onMappingComplete}
         />
       )}

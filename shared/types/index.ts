@@ -5,7 +5,7 @@
 /**
  * Job status enum
  */
-export type JobStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+export type JobStatus = 'PENDING' | 'PROCESSING' | 'PAUSED' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
 
 /**
  * Storage result types
@@ -285,6 +285,7 @@ export interface JobListItem {
   successfulDocs: number;
   errorCount: number;
   successRate: number;
+  progress: number;  // 0-100 percentage of job completion
 }
 
 // Job list response with pagination

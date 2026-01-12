@@ -51,6 +51,9 @@ export interface Document {
   fileName: string;
   fileSize: number | null;
   generatedAt: string;
+  rowData?: Record<string, unknown>;
+  emailSent?: boolean;
+  whatsappSent?: boolean;
 }
 
 export interface JobDocumentsResponse {

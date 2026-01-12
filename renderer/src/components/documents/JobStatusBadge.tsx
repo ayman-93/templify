@@ -12,6 +12,7 @@ import {
   Clock,
   Loader2,
   Ban,
+  Pause,
 } from 'lucide-react';
 
 // =======================================================================
@@ -52,6 +53,12 @@ export function JobStatusBadge({ status, className }: JobStatusBadgeProps) {
       variant: 'outline' as const,
       icon: Clock,
       className: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300',
+    },
+    PAUSED: {
+      label: 'Paused',
+      variant: 'outline' as const,
+      icon: Pause,
+      className: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300',
     },
     CANCELLED: {
       label: 'Cancelled',

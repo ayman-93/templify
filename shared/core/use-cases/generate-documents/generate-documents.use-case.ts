@@ -8,6 +8,7 @@ import { IJobRepository, ITemplateRepository, IMappingRepository } from '@shared
 import { NotFoundError, ValidationError } from '@shared/errors/app-error';
 import { ExcelData, ExcelRow } from '@shared/types';
 import { loggers } from '@shared/utils/logger';
+import { getStoragePaths } from '@shared/utils/app-paths';
 import path from 'path';
 
 const logger = loggers.generation;
@@ -114,8 +115,8 @@ export class GenerateDocumentsUseCase {
       return excelFilePath;
     }
 
-    // Download remote file to temp directory
-    const tempDir = path.join(this.uploadDir, 'temp');
+    // Download remote file to temp directory (use custom path if configured)
+    const tempDir = getStoragePaths().temp;
 
     // Ensure temp directory exists
     const { mkdir } = await import('fs/promises');

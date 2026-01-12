@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FileUpload } from "@/components/upload/FileUpload";
 import {
   Card,
@@ -44,6 +45,7 @@ interface TemplateUploadCardProps {
   uploadedTemplate: TemplateData | null;
   isUploading: boolean;
   isLoadingData: boolean;
+  onDeleteUploaded: () => void;
 }
 
 export function TemplateUploadCard({
@@ -63,18 +65,21 @@ export function TemplateUploadCard({
   uploadedTemplate,
   isUploading,
   isLoadingData,
+  onDeleteUploaded,
 }: TemplateUploadCardProps) {
+  const { t } = useTranslation();
+
   return (
-    <Card className="border-2 border-border shadow-xl transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/20 hover:-translate-y-0.5">
+    <Card variant="enhanced" hoverColor="purple">
       <CardHeader>
         <CardTitle className="text-2xl flex items-center gap-2">
           <span className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-sm font-bold">
             1
           </span>
-          Template
+          {t('template.title')}
         </CardTitle>
         <CardDescription className="text-base">
-          Upload new template or select from existing
+          {t('template.description')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -90,8 +95,8 @@ export function TemplateUploadCard({
               onClearTemplate();
             }}
           >
-            <Upload className="h-4 w-4 mr-2" />
-            Upload New
+            <Upload className="h-4 w-4 me-2" />
+            {t('common.uploadNew')}
           </Button>
           <Button
             type="button"
@@ -101,8 +106,8 @@ export function TemplateUploadCard({
             onClick={() => onModeChange("select")}
             disabled={availableTemplates.length === 0}
           >
-            <Database className="h-4 w-4 mr-2" />
-            Select Existing
+            <Database className="h-4 w-4 me-2" />
+            {t('common.selectExisting')}
           </Button>
         </div>
 
@@ -110,11 +115,11 @@ export function TemplateUploadCard({
           <>
             <div>
               <Label htmlFor="template-name" className="font-semibold">
-                Template Name *
+                {t('template.templateName')} *
               </Label>
               <Input
                 id="template-name"
-                placeholder="e.g., Invoice Template"
+                placeholder={t('template.templateNamePlaceholder')}
                 value={templateName}
                 onChange={(e) => onTemplateNameChange(e.target.value)}
                 className="mt-1"
@@ -123,11 +128,11 @@ export function TemplateUploadCard({
 
             <div>
               <Label htmlFor="template-description" className="font-semibold">
-                Description
+                {t('template.templateDescription')}
               </Label>
               <Input
                 id="template-description"
-                placeholder="Optional description"
+                placeholder={t('template.descriptionPlaceholder')}
                 value={templateDescription}
                 onChange={(e) => onTemplateDescriptionChange(e.target.value)}
                 className="mt-1"
@@ -139,43 +144,76 @@ export function TemplateUploadCard({
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
                   [".docx"],
               }}
-              label="Document Template"
-              description="Upload .docx file with {placeholder} syntax"
+              label={t('template.documentTemplate')}
+              description={t('template.uploadDocx')}
               onFileSelect={onFileSelect}
-              onFileRemove={() => onFileSelect(null)}
+              onFileRemove={() => {
+                if (uploadedTemplate) {
+                  onDeleteUploaded();
+                } else {
+                  onFileSelect(null);
+                }
+              }}
               uploadedFile={templateFile}
               isUploading={isUploading}
             />
 
-            <Button
-              onClick={onUpload}
-              disabled={!templateFile || !templateName || isUploading}
-              className="w-full bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-semibold shadow-lg"
-            >
-              {isUploading ? "Uploading..." : "Upload Template"}
-            </Button>
+            {!uploadedTemplate && (
+              <Button
+                onClick={onUpload}
+                disabled={!templateFile || !templateName || isUploading}
+                className="w-full bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white font-semibold shadow-lg"
+              >
+                {isUploading ? t('template.uploading') : t('template.uploadTemplate')}
+              </Button>
+            )}
+
+            {uploadedTemplate && (
+              <div className="p-4 bg-accent border border-accent rounded-lg space-y-2">
+                <div className="flex items-center gap-2 text-accent-foreground dark:text-foreground font-semibold">
+                  <FileText className="h-4 w-4" />
+                  {uploadedTemplate.name}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {t('template.placeholdersDetected', { count: uploadedTemplate.placeholders.length })}
+                </p>
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {uploadedTemplate.placeholders.slice(0, 5).map((p: string) => (
+                    <Badge key={p} variant="secondary" className="text-xs">
+                      {"{" + p + "}"}
+                    </Badge>
+                  ))}
+                  {uploadedTemplate.placeholders.length > 5 && (
+                    <Badge variant="secondary" className="text-xs">
+                      {t('common.plusMore', { count: uploadedTemplate.placeholders.length - 5 })}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         ) : (
           <>
             <div>
-              <Label className="font-semibold">Select Template *</Label>
+              <Label className="font-semibold">{t('template.selectTemplate')} *</Label>
               <Select value={selectedTemplateId} onValueChange={onTemplateSelect}>
                 <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Choose a template..." />
+                  <SelectValue placeholder={t('template.chooseTemplate')} />
                 </SelectTrigger>
                 <SelectContent>
                   {isLoadingData ? (
-                    <div className="flex items-center justify-center p-4">
+                    <div className="flex items-center justify-center gap-2 p-4 text-sm text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t('template.loadingTemplates')}</span>
                     </div>
                   ) : availableTemplates.length === 0 ? (
                     <div className="p-4 text-sm text-muted-foreground text-center">
-                      No templates available
+                      {t('template.noTemplates')}
                     </div>
                   ) : (
                     availableTemplates.map((template) => (
                       <SelectItem key={template.id} value={template.id}>
-                        {template.name} ({template.placeholders.length} placeholders)
+                        {template.name} ({t('template.placeholdersDetected', { count: template.placeholders.length })})
                       </SelectItem>
                     ))
                   )}
@@ -190,7 +228,7 @@ export function TemplateUploadCard({
                   {uploadedTemplate.name}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {uploadedTemplate.placeholders.length} placeholders detected
+                  {t('template.placeholdersDetected', { count: uploadedTemplate.placeholders.length })}
                 </p>
                 <div className="flex flex-wrap gap-1 mt-2">
                   {uploadedTemplate.placeholders.slice(0, 5).map((p: string) => (
@@ -200,7 +238,7 @@ export function TemplateUploadCard({
                   ))}
                   {uploadedTemplate.placeholders.length > 5 && (
                     <Badge variant="secondary" className="text-xs">
-                      +{uploadedTemplate.placeholders.length - 5} more
+                      {t('common.plusMore', { count: uploadedTemplate.placeholders.length - 5 })}
                     </Badge>
                   )}
                 </div>

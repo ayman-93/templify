@@ -36,4 +36,11 @@ export class JobsAPI {
   }> {
     return ipc.generation.status(jobId);
   }
+
+  /**
+   * Delete a generation job and its associated documents
+   */
+  static async deleteJob(jobId: string): Promise<{ deleted: boolean }> {
+    return ipc.jobs.delete<{ deleted: boolean }>(jobId);
+  }
 }
